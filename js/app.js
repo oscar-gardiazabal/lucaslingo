@@ -1,6 +1,8 @@
 /**
- * Controlador principal de LucasLingo · Interfaz Minimalista con Menú Unificado (☰ y ⋯).
- * Las pantallas principales solo muestran lo esencial para jugar; todo lo extra se abre desde el menú.
+ * Controlador principal de Leo Inglés · Interfaz Minimalista y Progresión Ordenada.
+ * - Desbloqueo secuencial estricto de misiones, unidades y niveles de dificultad (1 → 4).
+ * - Audios a la izquierda y significados a la derecha en ejercicios de unir parejas.
+ * - Paleta semántica limpia (blanco neutro = pendiente, azul = activo, verde ✓ = completado, gris 🔒 = bloqueado).
  */
 
 import {
@@ -34,7 +36,8 @@ import {
 } from './audio.js';
 import { buildLessonExercises, buildHeartPracticeExercises } from './exercises.js';
 
-const STORAGE_KEY = 'lucaslingo_oral_primaria_v1';
+const STORAGE_KEY = 'leo_ingles_oral_primaria_v1';
+const LEGACY_STORAGE_KEY = 'lucaslingo_oral_primaria_v1';
 const PUBLIC_MOBILE_URL = 'https://oscar-gardiazabal.github.io/lucaslingo/';
 let deferredInstallPrompt = null;
 
@@ -47,7 +50,6 @@ function getTodayISO() {
 
 function createDefaultState() {
   return {
-    learnerName: 'Lucas',
     difficultyLevel: 1,
     xp: 0,
     dailyXp: 0,
@@ -71,7 +73,7 @@ function createDefaultState() {
   };
 }
 
-let state = loadState();
+let state = createDefaultState();
 let currentTab = 'learn'; // 'learn' | 'words' | 'shop'
 let wordsUnitFilter = 'all';
 let activeSession = null;
@@ -80,18 +82,108 @@ let studioListeningWordId = null;
 let studioFeedbackByWord = {};
 let isLeoSpeaking = false;
 
+/* ==========================================================================
+   Progresión Secuencial Estricta (Misiones, Unidades y Niveles 1 → 4)
+   ========================================================================== */
+
+const ORDERED_MISSIONS = UNITS.flatMap((unit) =>
+  LESSON_META.map((meta) => ({
+    unitId: unit.id,
+    lessonIndex: meta.index,
+  }))
+);
+
+function getMissionGlobalIndex(unitId, lessonIndex) {
+  return ORDERED_MISSIONS.findIndex(
+    (m) => m.unitId === unitId && m.lessonIndex === Number(lessonIndex)
+  );
+}
+
+function isRawLessonDone(completedMap, unitId, lessonIdx, levelNum) {
+  if (completedMap[`${unitId}-${lessonIdx}-lv${levelNum}`]) return true;
+  if (levelNum === 1 && completedMap[`${unitId}-${lessonIdx}`]) return true;
+  return false;
+}
+
+function isLessonDone(unitId, lessonIdx, levelNum = state.difficultyLevel) {
+  return isRawLessonDone(state.completedLessons, unitId, lessonIdx, levelNum);
+}
+
+function markLessonDone(unitId, lessonIdx, levelNum) {
+  state.completedLessons[`${unitId}-${lessonIdx}-lv${levelNum}`] = true;
+}
+
+function getLevelProgress(levelNum, completedMap = state.completedLessons) {
+  let doneInOrder = 0;
+  for (const m of ORDERED_MISSIONS) {
+    if (isRawLessonDone(completedMap, m.unitId, m.lessonIndex, levelNum)) {
+      doneInOrder += 1;
+    } else {
+      break;
+    }
+  }
+  return {
+    doneCount: doneInOrder,
+    totalCount: ORDERED_MISSIONS.length,
+    isComplete: doneInOrder === ORDERED_MISSIONS.length,
+  };
+}
+
+function isDifficultyLevelUnlocked(levelNum, completedMap = state.completedLessons) {
+  const lv = Number(levelNum);
+  if (lv <= 1) return true;
+  for (let prev = 1; prev < lv; prev++) {
+    if (!getLevelProgress(prev, completedMap).isComplete) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function getMaxUnlockedDifficultyLevel(completedMap = state.completedLessons) {
+  let maxLv = 1;
+  for (const d of DIFFICULTY_LEVELS) {
+    if (isDifficultyLevelUnlocked(d.id, completedMap)) {
+      maxLv = d.id;
+    }
+  }
+  return maxLv;
+}
+
+function isLessonUnlocked(unitId, lessonIndex, levelNum = state.difficultyLevel) {
+  if (!isDifficultyLevelUnlocked(levelNum)) return false;
+  const globalIdx = getMissionGlobalIndex(unitId, lessonIndex);
+  if (globalIdx < 0) return false;
+  const { doneCount } = getLevelProgress(levelNum);
+  return globalIdx <= doneCount;
+}
+
+function isChestOpenedForLevel(unitId, levelNum = state.difficultyLevel) {
+  if (state.openedChests[`${unitId}-lv${levelNum}`]) return true;
+  if (levelNum === 1 && state.openedChests[unitId]) return true;
+  return false;
+}
+
 function loadState() {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw =
+      localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return createDefaultState();
     const parsed = JSON.parse(raw);
     const base = createDefaultState();
+    const completedLessons = parsed.completedLessons || {};
+    const maxUnlocked = getMaxUnlockedDifficultyLevel(completedLessons);
+    const requestedLv = Math.min(4, Math.max(1, Number(parsed.difficultyLevel) || 1));
+
     const merged = {
       ...base,
       ...parsed,
-      difficultyLevel: Math.min(4, Math.max(1, Number(parsed.difficultyLevel) || 1)),
+      completedLessons,
+      difficultyLevel: Math.min(requestedLv, maxUnlocked),
       settings: { ...base.settings, ...(parsed.settings || {}) },
     };
+    delete merged.learnerName;
+
     if (merged.lastPlayDate && merged.lastPlayDate !== getTodayISO()) {
       merged.dailyXp = 0;
     }
@@ -101,6 +193,8 @@ function loadState() {
   }
 }
 
+state = loadState();
+
 function saveState() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -109,22 +203,6 @@ function saveState() {
 
 function getLevelMeta(levelNum = state.difficultyLevel) {
   return DIFFICULTY_LEVELS.find((l) => l.id === Number(levelNum)) || DIFFICULTY_LEVELS[0];
-}
-
-function isLessonDone(unitId, lessonIdx, levelNum = state.difficultyLevel) {
-  if (state.completedLessons[`${unitId}-${lessonIdx}-lv${levelNum}`]) return true;
-  if (levelNum === 1 && state.completedLessons[`${unitId}-${lessonIdx}`]) return true;
-  return false;
-}
-
-function markLessonDone(unitId, lessonIdx, levelNum) {
-  state.completedLessons[`${unitId}-${lessonIdx}-lv${levelNum}`] = true;
-}
-
-function isChestOpenedForLevel(unitId, levelNum = state.difficultyLevel) {
-  if (state.openedChests[`${unitId}-lv${levelNum}`]) return true;
-  if (levelNum === 1 && state.openedChests[unitId]) return true;
-  return false;
 }
 
 function announce(message) {
@@ -158,8 +236,6 @@ function applyGlobalSettingsToDOM() {
 }
 
 function syncHeader() {
-  const lvMeta = getLevelMeta(state.difficultyLevel);
-
   const avatarEl = document.getElementById('header-leo-avatar');
   if (avatarEl) {
     avatarEl.innerHTML = renderLeoSVG({
@@ -169,14 +245,12 @@ function syncHeader() {
       decorative: true,
     });
   }
-  document.getElementById('header-learner-name').textContent = state.learnerName;
-  document.getElementById('header-level-icon').textContent = lvMeta.icon;
-  document.getElementById('header-level-label').textContent = lvMeta.shortLabel;
-  document.getElementById('stat-xp-val').textContent = String(state.xp);
+  const xpEl = document.getElementById('stat-xp-val');
+  if (xpEl) xpEl.textContent = String(state.xp);
 }
 
 function navigateWithTransition(pageTitle, renderCallback) {
-  document.title = `${pageTitle} | LucasLingo`;
+  document.title = `${pageTitle} | Leo Inglés`;
   const focusMainHeading = () => {
     const heading = document.getElementById('main-heading');
     if (heading) heading.focus({ preventScroll: false });
@@ -215,21 +289,43 @@ function openUnifiedMenu() {
     ? 'Voz: Despacio'
     : 'Voz: Normal';
 
+  const activeProg = getLevelProgress(state.difficultyLevel);
+  const progTextEl = document.getElementById('menu-level-progress-text');
+  if (progTextEl) {
+    progTextEl.textContent = `${activeProg.doneCount}/${activeProg.totalCount} misiones`;
+  }
+
   const lvGrid = document.getElementById('menu-levels-grid');
   lvGrid.innerHTML = DIFFICULTY_LEVELS.map((d) => {
+    const unlocked = isDifficultyLevelUnlocked(d.id);
+    const prog = getLevelProgress(d.id);
+    const completed = unlocked && prog.isComplete;
     const active = d.id === state.difficultyLevel;
+
+    let stateClass = '';
+    if (!unlocked) stateClass = 'is-locked';
+    else if (active) stateClass = 'is-active';
+    else if (completed) stateClass = 'is-completed';
+
+    const icon = !unlocked ? '🔒' : completed ? '✓' : d.icon;
+    const subText = !unlocked
+      ? `Completa Nivel ${d.id - 1}`
+      : completed
+      ? `${d.name} · Completado`
+      : `${d.name}${active ? ' · Activo' : ''}`;
+
     return `
       <button
         type="button"
-        class="menu-level-btn ${active ? 'is-active' : ''}"
-        style="--lv-color:${d.color}; --lv-soft:${d.soft};"
+        class="menu-level-btn ${stateClass}"
         data-menu-level="${d.id}"
         aria-pressed="${active}"
+        ${unlocked ? '' : 'disabled'}
       >
-        <span class="menu-lv-icon" aria-hidden="true">${d.icon}</span>
+        <span class="menu-lv-icon" aria-hidden="true">${icon}</span>
         <span class="menu-lv-text">
           <span class="menu-lv-num">${escapeHTML(d.shortLabel)}</span>
-          <span class="menu-lv-name">${escapeHTML(d.name)}</span>
+          <span class="menu-lv-name">${escapeHTML(subText)}</span>
         </span>
       </button>
     `;
@@ -271,7 +367,7 @@ function openLessonToolsDialog() {
     st.status === 'answering'
   ) {
     actions.push(`
-      <button type="button" class="btn-3d btn-gold btn-sm" data-tool-hint="${escapeHTML(hintAnswer)}">
+      <button type="button" class="btn-3d btn-secondary btn-sm" data-tool-hint="${escapeHTML(hintAnswer)}">
         👂 Ver y oír pista de Leo
       </button>
     `);
@@ -317,22 +413,8 @@ function openLessonToolsDialog() {
 }
 
 /* ==========================================================================
-   Vista 1: Mapa Limpio (Directo a las Unidades y Botones de Juego)
+   Vista 1: Mapa con Desbloqueo en Orden y Colores Semánticos Claros
    ========================================================================== */
-
-function findNextRecommendedStep(levelNum) {
-  for (const unit of UNITS) {
-    for (let i = 0; i < LESSON_META.length; i++) {
-      if (!isLessonDone(unit.id, i, levelNum)) {
-        return { unitId: unit.id, lessonIndex: i };
-      }
-    }
-    if (!isChestOpenedForLevel(unit.id, levelNum)) {
-      return { unitId: unit.id, chest: true };
-    }
-  }
-  return { unitId: UNITS[0].id, lessonIndex: 0 };
-}
 
 function renderLearnView() {
   document.body.classList.remove('in-lesson');
@@ -341,77 +423,109 @@ function renderLearnView() {
   const main = document.getElementById('main-content');
   const lv = state.difficultyLevel;
   const lvMeta = getLevelMeta(lv);
-  const nextRec = findNextRecommendedStep(lv);
+  const { doneCount } = getLevelProgress(lv);
   const offsets = ['', 'offset-right', '', 'offset-left'];
   const shortStepNames = ['Escucha', 'Habla', 'Conversa', 'Jefe'];
 
-  const unitsHTML = UNITS.map((unit) => {
-    const unitDoneLessons = LESSON_META.filter((m) =>
-      isLessonDone(unit.id, m.index, lv)
-    ).length;
-    const chestReady = unitDoneLessons === LESSON_META.length;
+  const unitsHTML = UNITS.map((unit, uIdx) => {
+    const unitStartGlobal = uIdx * LESSON_META.length;
+    const unitEndGlobal = unitStartGlobal + LESSON_META.length - 1;
+    const unitUnlocked = doneCount >= unitStartGlobal;
+    const unitCompleted = doneCount > unitEndGlobal;
+    const unitDoneLessons = Math.max(
+      0,
+      Math.min(LESSON_META.length, doneCount - unitStartGlobal)
+    );
+
+    const chestReady = unitCompleted;
     const chestOpened = isChestOpenedForLevel(unit.id, lv);
 
+    const bannerStateClass = unitCompleted
+      ? 'is-completed-unit'
+      : unitUnlocked
+      ? 'is-current-unit'
+      : 'is-locked-unit';
+
+    const progressPillHTML = !unitUnlocked
+      ? `🔒 0/${LESSON_META.length}`
+      : unitCompleted
+      ? `✓ ${LESSON_META.length}/${LESSON_META.length}`
+      : `${unitDoneLessons}/${LESSON_META.length} ⭐`;
+
     const lessonsNodesHTML = LESSON_META.map((meta, idx) => {
-      const isDone = isLessonDone(unit.id, idx, lv);
-      const isNext =
-        !nextRec.chest && nextRec.unitId === unit.id && nextRec.lessonIndex === idx;
+      const globalIdx = unitStartGlobal + idx;
+      const isDone = globalIdx < doneCount;
+      const isCurrent = globalIdx === doneCount;
+      const isLocked = globalIdx > doneCount;
+
+      const stateClass = isDone
+        ? 'is-completed'
+        : isCurrent
+        ? 'is-current'
+        : 'is-locked';
+
+      const nodeIcon = isDone ? '✓' : isLocked ? '🔒' : meta.icon;
+      const statusLabel = isDone
+        ? ' (Completada)'
+        : isLocked
+        ? ' (Bloqueada: completa el paso anterior)'
+        : ' (Disponible)';
 
       return `
         <div class="path-step-wrap ${offsets[idx % offsets.length]}">
-          ${isNext ? `<div class="next-badge-callout" aria-hidden="true">¡JUGAR! 👇</div>` : ''}
+          ${isCurrent ? `<div class="next-badge-callout" aria-hidden="true">¡JUGAR! 👇</div>` : ''}
           <button
             type="button"
-            class="path-node-btn ${isDone ? 'is-completed' : ''}"
-            style="--node-bg: ${unit.theme.primary}; --node-lip: ${unit.theme.lip};"
+            class="path-node-btn ${stateClass}"
             data-start-unit="${unit.id}"
             data-start-lesson="${idx}"
-            aria-label="${escapeHTML(unit.title)}, ${escapeHTML(meta.title)}${
-        isDone ? ' (Completada)' : ''
-      }"
+            ${isLocked ? 'disabled' : ''}
+            aria-label="${escapeHTML(unit.title)}, ${escapeHTML(meta.title)}${statusLabel}"
           >
-            <span class="node-icon-halo" aria-hidden="true">${isDone ? '⭐' : meta.icon}</span>
+            <span class="node-icon-halo" aria-hidden="true">${nodeIcon}</span>
           </button>
-          <span class="path-node-caption">${shortStepNames[idx] || escapeHTML(meta.title)}</span>
+          <span class="path-node-caption ${isLocked ? 'is-locked-caption' : ''}">
+            ${shortStepNames[idx] || escapeHTML(meta.title)}
+          </span>
         </div>
       `;
     }).join('');
 
-    const chestCallout =
-      nextRec.chest && nextRec.unitId === unit.id
-        ? `<div class="next-badge-callout" aria-hidden="true">¡PREMIO! 🎁</div>`
-        : '';
-
+    const showChestCallout = chestReady && !chestOpened;
     const chestStateClass = chestOpened
       ? 'is-completed'
       : chestReady
-      ? ''
-      : 'is-chest-locked';
+      ? 'is-chest-ready'
+      : 'is-locked';
+
+    const chestIcon = chestOpened ? '✓' : chestReady ? '🎁' : '🔒';
 
     const chestNodeHTML = `
       <div class="path-step-wrap">
-        ${chestCallout}
+        ${showChestCallout ? `<div class="next-badge-callout" aria-hidden="true">¡PREMIO! 🎁</div>` : ''}
         <button
           type="button"
           class="path-node-btn is-chest ${chestStateClass}"
-          style="--node-bg: #D97706; --node-lip: #92400E;"
           data-chest-unit="${unit.id}"
-          aria-label="Cofre de ${escapeHTML(unit.title)}"
+          ${chestReady ? '' : 'disabled'}
+          aria-label="Cofre de ${escapeHTML(unit.title)}${
+      chestOpened ? ' (Abierto)' : chestReady ? ' (Listo para abrir)' : ' (Bloqueado)'
+    }"
         >
-          <span aria-hidden="true">${chestOpened ? '🏅' : chestReady ? '🎁' : '🔒'}</span>
+          <span class="node-icon-halo" aria-hidden="true">${chestIcon}</span>
         </button>
-        <span class="path-node-caption">Cofre</span>
+        <span class="path-node-caption ${chestReady ? '' : 'is-locked-caption'}">Cofre</span>
       </div>
     `;
 
     return `
-      <section class="unit-section">
-        <div class="unit-banner" style="background: ${unit.theme.banner};">
+      <section class="unit-section ${!unitUnlocked ? 'is-unit-locked' : ''}">
+        <div class="unit-banner ${bannerStateClass}">
           <div class="unit-banner-info">
             <span class="unit-big-emoji" aria-hidden="true">${unit.icon}</span>
             <h2 class="unit-heading">${unit.number}. ${escapeHTML(unit.title)}</h2>
           </div>
-          <span class="unit-progress-pill">${unitDoneLessons}/${LESSON_META.length} ⭐</span>
+          <span class="unit-progress-pill">${progressPillHTML}</span>
         </div>
         <div class="winding-path">
           ${lessonsNodesHTML}
@@ -496,7 +610,7 @@ function renderWordsView() {
 
       return `
         <article class="vocab-card ${spoken ? 'is-spoken' : ''}">
-          ${spoken ? `<span class="spoken-star-badge" aria-label="Pronunciada">🌟</span>` : ''}
+          ${spoken ? `<span class="spoken-star-badge" aria-label="Pronunciada">✓</span>` : ''}
           <div class="vocab-visual" aria-hidden="true">
             <span>${word.emoji}</span>
             ${swatchHTML}
@@ -541,9 +655,7 @@ function renderWordsView() {
           </div>
           ${
             feedbackMsg
-              ? `<div style="font-size:0.8rem;font-weight:800;color:var(--green-700);">${escapeHTML(
-                  feedbackMsg
-                )}</div>`
+              ? `<div class="vocab-card-feedback">${escapeHTML(feedbackMsg)}</div>`
               : ''
           }
         </article>
@@ -592,12 +704,12 @@ function renderShopView() {
 
     let actionBtnHTML = '';
     if (equipped) {
-      actionBtnHTML = `<button type="button" class="btn-3d btn-primary btn-sm" disabled>✅ Puesto</button>`;
+      actionBtnHTML = `<button type="button" class="btn-3d btn-primary btn-sm" disabled>✓ Puesto</button>`;
     } else if (owned) {
       actionBtnHTML = `<button type="button" class="btn-3d btn-secondary btn-sm" data-equip-item="${item.id}">Poner</button>`;
     } else {
       actionBtnHTML = `
-        <button type="button" class="btn-3d btn-gold btn-sm" data-buy-item="${item.id}" ${
+        <button type="button" class="btn-3d btn-blue btn-sm" data-buy-item="${item.id}" ${
         canAfford ? '' : 'disabled'
       }>
           💎 ${item.cost}
@@ -639,12 +751,16 @@ function renderShopView() {
 }
 
 /* ==========================================================================
-   Vista 4: Pantallas de Ejercicio Minimalistas (1 Foco por Pantalla)
+   Vista 4: Pantallas de Ejercicio Minimalistas con Colores Semánticos
    ========================================================================== */
 
 function startLesson(unitId, lessonIndex, isHeartPractice = false) {
-  const unit = UNITS.find((u) => u.id === unitId) || UNITS[0];
   const lv = state.difficultyLevel;
+  if (!isHeartPractice && !isLessonUnlocked(unitId, lessonIndex, lv)) {
+    return;
+  }
+
+  const unit = UNITS.find((u) => u.id === unitId) || UNITS[0];
   const exercises = isHeartPractice
     ? buildHeartPracticeExercises(state.learnedWords, lv)
     : buildLessonExercises(unit.id, lessonIndex, lv);
@@ -657,7 +773,7 @@ function startLesson(unitId, lessonIndex, isHeartPractice = false) {
     if (ex.dialogue?.leoPromptEn) textsToPreload.push(ex.dialogue.leoPromptEn);
     if (ex.dialogue?.answerEn) textsToPreload.push(ex.dialogue.answerEn);
     for (const opt of ex.audioOptions || []) textsToPreload.push(opt.en);
-    for (const snd of ex.rightSounds || []) textsToPreload.push(snd.en);
+    for (const snd of ex.leftAudios || []) textsToPreload.push(snd.en);
   }
   preloadAudioTexts(textsToPreload);
 
@@ -687,8 +803,8 @@ function createEmptyStepState(exercise) {
     selectedOptionId: null,
     sequencePickedIds: [],
     matchedIds: [],
-    selectedLeftId: null,
-    selectedRightId: null,
+    selectedAudioId: null,
+    selectedMeaningId: null,
     mismatchPair: null,
     spokenSuccess: false,
     hintRevealed: false,
@@ -742,7 +858,7 @@ function getShortHeadingForExercise(ex) {
     case 'oral-dialogue':
       return 'Responde a Leo';
     case 'audio-pairs':
-      return 'Une cada sonido';
+      return 'Escucha y une';
     case 'audio-sequence':
       return 'Ponlos en orden';
     case 'story-comprehension':
@@ -848,7 +964,7 @@ function renderActiveExercise() {
   }
 }
 
-/* 1) Escucha y elige (siempre con dibujo + palabra escrita en cada tarjeta) */
+/* 1) Escucha y elige (siempre con dibujo + palabra escrita y estado semántico claro) */
 function renderListenPicBody(ex, st) {
   const leoMood =
     st.status === 'correct' ? 'cheering' : st.status === 'encourage' ? 'encouraging' : 'happy';
@@ -859,9 +975,14 @@ function renderListenPicBody(ex, st) {
     .map((opt) => {
       const selected = st.selectedOptionId === opt.id;
       let statusClass = selected ? 'is-selected' : '';
+      let isCorrectOpt = false;
       if (st.status !== 'answering') {
-        if (opt.id === ex.target.id) statusClass = 'is-correct';
-        else if (selected) statusClass = 'is-wrong';
+        if (opt.id === ex.target.id) {
+          statusClass = 'is-correct';
+          isCorrectOpt = true;
+        } else if (selected) {
+          statusClass = 'is-wrong';
+        }
       }
 
       return `
@@ -879,7 +1000,7 @@ function renderListenPicBody(ex, st) {
           <span class="option-written-label">${escapeHTML(opt.es)}</span>
           ${
             st.status !== 'answering'
-              ? `<span class="option-en-sub" lang="en">${escapeHTML(opt.en)}</span>`
+              ? `<span class="option-en-sub" lang="en">${isCorrectOpt ? '✓ ' : ''}${escapeHTML(opt.en)}</span>`
               : ''
           }
         </button>
@@ -895,30 +1016,35 @@ function renderListenPicBody(ex, st) {
   `;
 }
 
-/* 2) ¿Cuál suena así? */
+/* 2) ¿Cuál suena así? (Todos los audios con color inicial neutro; azul = elegido, verde ✓ = correcto) */
 function renderPickSoundBody(ex, st) {
   const hasFour = ex.audioOptions.length >= 4;
   const speakersHTML = ex.audioOptions
     .map((opt) => {
       const selected = st.selectedOptionId === opt.id;
       let statusClass = selected ? 'is-selected' : '';
-      if (st.status !== 'answering' && opt.id === ex.target.id) {
-        statusClass = 'is-correct';
+      let isCorrectOpt = false;
+      if (st.status !== 'answering') {
+        if (opt.id === ex.target.id) {
+          statusClass = 'is-correct';
+          isCorrectOpt = true;
+        } else if (selected) {
+          statusClass = 'is-wrong';
+        }
       }
 
       return `
         <button
           type="button"
           class="speaker-choice-card ${statusClass}"
-          style="--spk-bg: ${opt.speakerColor}; --spk-lip: ${opt.speakerLip};"
           data-pick-speaker="${opt.id}"
           data-speaker-en="${escapeHTML(opt.en)}"
           ${st.status !== 'answering' ? 'disabled' : ''}
-          aria-label="Altavoz ${opt.speakerNumber}"
+          aria-label="Audio ${opt.speakerNumber}"
           aria-pressed="${selected}"
         >
-          <span class="speaker-disc" aria-hidden="true">🔊</span>
-          <span>${opt.speakerNumber}</span>
+          <span class="speaker-disc" aria-hidden="true">${isCorrectOpt ? '✓' : '🔊'}</span>
+          <span>Audio ${opt.speakerNumber}</span>
           ${
             st.status !== 'answering'
               ? `<span class="option-en-sub" lang="en">${escapeHTML(opt.en)}</span>`
@@ -938,7 +1064,7 @@ function renderPickSoundBody(ex, st) {
       <p class="scene-situation-es">${escapeHTML(ex.target.es)}</p>
     </div>
 
-    <div class="three-speakers-grid ${hasFour ? 'has-four' : ''}" role="group" aria-label="Altavoces">
+    <div class="three-speakers-grid ${hasFour ? 'has-four' : ''}" role="group" aria-label="Audios">
       ${speakersHTML}
     </div>
   `;
@@ -955,7 +1081,7 @@ function renderMicControlsHTML(st) {
           ? `
             <button
               type="button"
-              class="btn-3d btn-purple mic-hero-btn ${st.isListeningMic ? 'is-listening' : ''}"
+              class="btn-3d btn-blue mic-hero-btn ${st.isListeningMic ? 'is-listening' : ''}"
               id="start-mic-btn"
               ${st.status !== 'answering' ? 'disabled' : ''}
             >
@@ -1036,25 +1162,55 @@ function renderOralDialogueBody(ex, st) {
   `;
 }
 
-/* 6) Une cada sonido */
+/* 6) Escucha y une: AUDIOS A LA IZQUIERDA (primero escuchar) y SIGNIFICADOS A LA DERECHA.
+      Todos empiezan en blanco neutro; seleccionado = azul; completado = verde con ✓. */
 function renderAudioPairsBody(ex, st) {
   const matchedSet = new Set(st.matchedIds);
 
-  const leftHTML = ex.leftPictures
-    .map((pic) => {
-      const matched = matchedSet.has(pic.id);
-      const active = st.selectedLeftId === pic.id;
-      const mismatch = st.mismatchPair && st.mismatchPair.left === pic.id;
+  const leftAudiosHTML = ex.leftAudios
+    .map((snd, idx) => {
+      const matched = matchedSet.has(snd.id);
+      const active = st.selectedAudioId === snd.id;
+      const mismatch = st.mismatchPair && st.mismatchPair.audio === snd.id;
+      const num = snd.audioNumber || idx + 1;
+
       return `
         <button
           type="button"
           class="pair-btn ${matched ? 'is-matched' : ''} ${active ? 'is-active' : ''} ${
         mismatch ? 'is-mismatch' : ''
       }"
-          data-pair-left="${pic.id}"
+          data-pair-audio="${snd.id}"
+          data-pair-en="${escapeHTML(snd.en)}"
           ${matched ? 'disabled' : ''}
           aria-pressed="${active}"
         >
+          <span class="pair-audio-disc" aria-hidden="true">${matched ? '✓' : '🔊'}</span>
+          <span class="pair-written-label" ${matched ? 'lang="en"' : ''}>
+            ${escapeHTML(matched ? snd.en : `Audio ${num}`)}
+          </span>
+        </button>
+      `;
+    })
+    .join('');
+
+  const rightMeaningsHTML = ex.rightPictures
+    .map((pic) => {
+      const matched = matchedSet.has(pic.id);
+      const active = st.selectedMeaningId === pic.id;
+      const mismatch = st.mismatchPair && st.mismatchPair.meaning === pic.id;
+
+      return `
+        <button
+          type="button"
+          class="pair-btn ${matched ? 'is-matched' : ''} ${active ? 'is-active' : ''} ${
+        mismatch ? 'is-mismatch' : ''
+      }"
+          data-pair-meaning="${pic.id}"
+          ${matched ? 'disabled' : ''}
+          aria-pressed="${active}"
+        >
+          ${matched ? `<span class="pair-check-mark" aria-hidden="true">✓</span>` : ''}
           <span class="pair-pic-emoji" aria-hidden="true">${pic.emoji}</span>
           ${renderIllustrationExtras(pic)}
           <span class="pair-written-label">${escapeHTML(pic.es)}</span>
@@ -1063,40 +1219,10 @@ function renderAudioPairsBody(ex, st) {
     })
     .join('');
 
-  const rightHTML = ex.rightSounds
-    .map((snd, idx) => {
-      const matched = matchedSet.has(snd.id);
-      const active = st.selectedRightId === snd.id;
-      const mismatch = st.mismatchPair && st.mismatchPair.right === snd.id;
-      return `
-        <button
-          type="button"
-          class="pair-btn ${matched ? 'is-matched' : ''} ${active ? 'is-active' : ''} ${
-        mismatch ? 'is-mismatch' : ''
-      }"
-          style="${
-            !matched && !active && !mismatch
-              ? `background:${snd.bg}; border-color:${snd.border};`
-              : ''
-          }"
-          data-pair-right="${snd.id}"
-          data-pair-en="${escapeHTML(snd.en)}"
-          ${matched ? 'disabled' : ''}
-          aria-pressed="${active}"
-        >
-          <span aria-hidden="true">🔊</span>
-          <span class="pair-written-label" ${matched ? 'lang="en"' : ''}>${escapeHTML(
-        matched ? snd.en : `${idx + 1}`
-      )}</span>
-        </button>
-      `;
-    })
-    .join('');
-
   return `
     <div class="pairs-columns">
-      <div class="pairs-col" role="group" aria-label="Tarjetas">${leftHTML}</div>
-      <div class="pairs-col" role="group" aria-label="Sonidos">${rightHTML}</div>
+      <div class="pairs-col" role="group" aria-label="Audios para escuchar">${leftAudiosHTML}</div>
+      <div class="pairs-col" role="group" aria-label="Significados">${rightMeaningsHTML}</div>
     </div>
   `;
 }
@@ -1252,7 +1378,7 @@ function renderBottomDock(ex, st, canSubmit) {
     <div class="lesson-bottom-dock ${isCorrect ? 'is-correct-state' : 'is-encourage-state'}">
       <div class="dock-inner">
         <div class="dock-feedback">
-          <span class="dock-feedback-icon" aria-hidden="true">${isCorrect ? '🌟' : '👂'}</span>
+          <span class="dock-feedback-icon" aria-hidden="true">${isCorrect ? '✓' : '👂'}</span>
           <div>
             <p class="dock-feedback-title">${escapeHTML(st.feedbackTitle)}</p>
             <p class="dock-feedback-detail">${st.feedbackDetail}</p>
@@ -1260,7 +1386,7 @@ function renderBottomDock(ex, st, canSubmit) {
         </div>
         <button
           type="button"
-          class="btn-3d ${isCorrect ? 'btn-primary' : 'btn-gold'} dock-cta"
+          class="btn-3d ${isCorrect ? 'btn-primary' : 'btn-blue'} dock-cta"
           id="next-step-btn"
         >
           Continuar →
@@ -1361,6 +1487,10 @@ function completeLessonVictory() {
   const earnedXp = sess.isHeartPractice ? 10 : lvMeta.xpReward;
   const earnedGems = sess.isHeartPractice ? 8 : lvMeta.gemsReward;
 
+  const nextLv = sess.difficultyLevel + 1;
+  const nextWasUnlockedBefore =
+    nextLv <= 4 && isDifficultyLevelUnlocked(nextLv);
+
   const today = getTodayISO();
   if (state.lastPlayDate && state.lastPlayDate !== today) {
     const prev = new Date(state.lastPlayDate);
@@ -1390,6 +1520,9 @@ function completeLessonVictory() {
     if (!state.spokenWords.includes(wordId)) state.spokenWords.push(wordId);
   }
 
+  const justUnlockedNextLevel =
+    nextLv <= 4 && !nextWasUnlockedBefore && isDifficultyLevelUnlocked(nextLv);
+
   saveState();
   playCelebration();
 
@@ -1402,8 +1535,13 @@ function completeLessonVictory() {
           ${renderLeoSVG({ mood: 'cheering', accessory: state.equippedAccessory, size: 118 })}
         </div>
         <h1 id="main-heading" class="subview-title" tabindex="-1">
-          ¡Genial, ${escapeHTML(state.learnerName)}!
+          ¡Misión completada!
         </h1>
+        ${
+          justUnlockedNextLevel
+            ? `<div class="reward-pill">🔓 ¡Nivel ${nextLv} desbloqueado en el Menú!</div>`
+            : ''
+        }
         <div class="victory-stats-grid">
           <div class="victory-stat-box">
             <span class="victory-stat-num">⭐ +${earnedXp}</span>
@@ -1429,27 +1567,22 @@ function completeLessonVictory() {
    ========================================================================== */
 
 function handleChestTap(unitId) {
-  const unit = UNITS.find((u) => u.id === unitId);
-  if (!unit) return;
+  const unitIdx = UNITS.findIndex((u) => u.id === unitId);
+  if (unitIdx < 0) return;
+  const unit = UNITS[unitIdx];
 
   const lv = state.difficultyLevel;
-  const doneCount = LESSON_META.filter((m) => isLessonDone(unit.id, m.index, lv)).length;
+  const { doneCount } = getLevelProgress(lv);
+  const unitEndGlobal = (unitIdx + 1) * LESSON_META.length - 1;
+  const unitCompleted = doneCount > unitEndGlobal;
+  if (!unitCompleted) return;
+
   const dialog = document.getElementById('chest-dialog');
   const iconEl = document.getElementById('chest-dialog-icon');
   const titleEl = document.getElementById('chest-dialog-title');
   const descEl = document.getElementById('chest-dialog-desc');
   const badgesEl = document.getElementById('chest-dialog-badges');
   const chestGemBonus = 15 + lv * 10;
-
-  if (doneCount < LESSON_META.length) {
-    playTap();
-    iconEl.textContent = '🔒';
-    titleEl.textContent = 'Cofre bloqueado';
-    descEl.textContent = `Completa los ${LESSON_META.length} pasos (${doneCount}/${LESSON_META.length}) para abrirlo.`;
-    badgesEl.innerHTML = `<span class="reward-pill">💎 +${chestGemBonus}</span>`;
-    dialog.showModal();
-    return;
-  }
 
   const firstOpen = !isChestOpenedForLevel(unit.id, lv);
   if (firstOpen) {
@@ -1508,7 +1641,6 @@ function populateVoiceSelect() {
 function openSettingsDialog() {
   const dlg = document.getElementById('settings-dialog');
   populateVoiceSelect();
-  document.getElementById('learner-name-input').value = state.learnerName;
   document.getElementById('uppercase-checkbox').checked = Boolean(state.settings.uppercase);
   document.getElementById('slow-voice-checkbox').checked = Boolean(state.settings.slowDefault);
   document.getElementById('sound-fx-checkbox').checked = Boolean(state.settings.soundFx);
@@ -1553,7 +1685,7 @@ function bindEvents() {
     });
   });
 
-  // Cabecera minimalista
+  // Cabecera minimalista: marca + único botón Menú
   document.getElementById('home-brand-btn').addEventListener('click', () => {
     if (currentTab !== 'learn') {
       playTap();
@@ -1567,17 +1699,12 @@ function bindEvents() {
     openUnifiedMenu();
   });
 
-  document.getElementById('open-level-quick-btn').addEventListener('click', () => {
-    playTap();
-    openUnifiedMenu();
-  });
-
   // Interacciones dentro del Menú Unificado (☰)
   document.getElementById('menu-dialog').addEventListener('click', (e) => {
     const lvBtn = e.target.closest('[data-menu-level]');
     if (lvBtn) {
       const nextLv = Number(lvBtn.dataset.menuLevel);
-      if (nextLv >= 1 && nextLv <= 4) {
+      if (nextLv >= 1 && nextLv <= 4 && isDifficultyLevelUnlocked(nextLv)) {
         playTap();
         state.difficultyLevel = nextLv;
         saveState();
@@ -1698,7 +1825,7 @@ function bindEvents() {
     try {
       await navigator.clipboard.writeText(PUBLIC_MOBILE_URL);
       playCorrect();
-      btn.textContent = '✅ Copiado';
+      btn.textContent = '✓ Copiado';
       window.setTimeout(() => {
         btn.textContent = '📋 Copiar enlace';
       }, 2000);
@@ -1780,7 +1907,6 @@ function bindEvents() {
 
   document.getElementById('settings-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    state.learnerName = document.getElementById('learner-name-input').value.trim() || 'Lucas';
     state.settings.uppercase = document.getElementById('uppercase-checkbox').checked;
     state.settings.slowDefault = document.getElementById('slow-voice-checkbox').checked;
     state.settings.soundFx = document.getElementById('sound-fx-checkbox').checked;
@@ -1803,10 +1929,11 @@ function bindEvents() {
     document.getElementById('reset-confirm-zone').hidden = true;
   });
   document.getElementById('confirm-reset-btn').addEventListener('click', () => {
-    const keepName = state.learnerName;
     state = createDefaultState();
-    state.learnerName = keepName;
     saveState();
+    try {
+      localStorage.removeItem(LEGACY_STORAGE_KEY);
+    } catch {}
     applyGlobalSettingsToDOM();
     syncHeader();
     document.getElementById('settings-dialog').close();
@@ -1880,7 +2007,7 @@ function handleMainClick(e) {
             saveState();
             syncHeader();
           }
-          studioFeedbackByWord[wordId] = '🌟 ¡Bien!';
+          studioFeedbackByWord[wordId] = '✓ ¡Bien!';
           playCorrect();
         } else {
           studioFeedbackByWord[wordId] = '👂 Prueba otra vez';
@@ -1906,12 +2033,11 @@ function handleMainClick(e) {
 
   const startNode = e.target.closest('[data-start-unit]');
   if (startNode) {
+    const unitId = startNode.dataset.startUnit;
+    const lessonIdx = Number(startNode.dataset.startLesson || 0);
+    if (!isLessonUnlocked(unitId, lessonIdx, state.difficultyLevel)) return;
     playTap();
-    startLesson(
-      startNode.dataset.startUnit,
-      Number(startNode.dataset.startLesson || 0),
-      false
-    );
+    startLesson(unitId, lessonIdx, false);
     return;
   }
 
@@ -2029,20 +2155,20 @@ function handleMainClick(e) {
     return;
   }
 
-  const leftPairBtn = e.target.closest('[data-pair-left]');
-  if (leftPairBtn) {
-    playTap();
-    st.selectedLeftId = leftPairBtn.dataset.pairLeft;
+  const audioPairBtn = e.target.closest('[data-pair-audio]');
+  if (audioPairBtn) {
+    st.selectedAudioId = audioPairBtn.dataset.pairAudio;
     st.mismatchPair = null;
+    speakWord(audioPairBtn.dataset.pairEn, false);
     checkMatchAttempt(ex, st);
     return;
   }
 
-  const rightPairBtn = e.target.closest('[data-pair-right]');
-  if (rightPairBtn) {
-    st.selectedRightId = rightPairBtn.dataset.pairRight;
+  const meaningPairBtn = e.target.closest('[data-pair-meaning]');
+  if (meaningPairBtn) {
+    playTap();
+    st.selectedMeaningId = meaningPairBtn.dataset.pairMeaning;
     st.mismatchPair = null;
-    speakWord(rightPairBtn.dataset.pairEn, false);
     checkMatchAttempt(ex, st);
     return;
   }
@@ -2097,28 +2223,28 @@ function handleMainClick(e) {
 }
 
 function checkMatchAttempt(ex, st) {
-  if (!st.selectedLeftId || !st.selectedRightId) {
+  if (!st.selectedAudioId || !st.selectedMeaningId) {
     renderActiveExercise();
     return;
   }
 
-  const leftId = st.selectedLeftId;
-  const rightId = st.selectedRightId;
+  const audioId = st.selectedAudioId;
+  const meaningId = st.selectedMeaningId;
 
-  if (leftId === rightId) {
+  if (audioId === meaningId) {
     playMatch();
-    st.matchedIds.push(leftId);
-    activeSession.practicedWordIds.add(leftId);
-    st.selectedLeftId = null;
-    st.selectedRightId = null;
+    st.matchedIds.push(audioId);
+    activeSession.practicedWordIds.add(audioId);
+    st.selectedAudioId = null;
+    st.selectedMeaningId = null;
 
     if (st.matchedIds.length === ex.pairsCount) {
       st.status = 'correct';
       st.feedbackTitle = '¡Perfecto!';
-      st.feedbackDetail = 'Todos los sonidos unidos';
+      st.feedbackDetail = 'Todos los audios unidos con su significado';
       activeSession.firstTryCorrect += 1;
       playCelebration();
-      announce('¡Todos los sonidos unidos!');
+      announce('¡Todos los audios unidos!');
     }
     renderActiveExercise();
     if (st.status === 'correct') {
@@ -2126,16 +2252,16 @@ function checkMatchAttempt(ex, st) {
     }
   } else {
     playEncourage();
-    st.mismatchPair = { left: leftId, right: rightId };
-    st.selectedLeftId = null;
-    st.selectedRightId = null;
+    st.mismatchPair = { audio: audioId, meaning: meaningId };
+    st.selectedAudioId = null;
+    st.selectedMeaningId = null;
     renderActiveExercise();
     window.setTimeout(() => {
       if (activeSession && activeSession.stepState === st) {
         st.mismatchPair = null;
         renderActiveExercise();
       }
-    }, 500);
+    }, 520);
   }
 }
 

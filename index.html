@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#1F8A0C">
+  <meta name="theme-color" content="#0284C7">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="LucasLingo">
+  <meta name="apple-mobile-web-app-title" content="Leo Inglés">
   <meta name="description" content="Aprende a escuchar y hablar inglés jugando con Leo el León.">
-  <title>LucasLingo</title>
+  <title>Leo Inglés</title>
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
   <link rel="manifest" href="./manifest.webmanifest">
@@ -21,26 +21,15 @@
 <body>
   <a href="#main-heading" class="skip-link">Saltar al contenido</a>
 
-  <!-- Barra superior minimalista: Mascota, Nivel activo y botón Menú -->
+  <!-- Barra superior minimalista: Marca universal, Estrellas y único botón Menú -->
   <header class="app-header" id="app-header">
     <div class="header-inner">
       <button type="button" class="brand-chip" id="home-brand-btn" aria-label="Ir al mapa principal">
         <span class="brand-avatar" id="header-leo-avatar" aria-hidden="true"></span>
-        <span class="brand-name" id="header-learner-name">Lucas</span>
+        <span class="brand-name">Leo Inglés</span>
       </button>
 
       <div class="header-right">
-        <button
-          type="button"
-          class="level-chip-btn"
-          id="open-level-quick-btn"
-          aria-label="Cambiar nivel de dificultad"
-        >
-          <span id="header-level-icon" aria-hidden="true">🌱</span>
-          <span id="header-level-label">Nivel 1</span>
-          <span class="caret-down" aria-hidden="true">▾</span>
-        </button>
-
         <div class="star-chip" aria-label="Estrellas ganadas">
           <span aria-hidden="true">⭐</span>
           <span id="stat-xp-val">0</span>
@@ -64,7 +53,7 @@
 
   <div id="a11y-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
 
-  <!-- Diálogo nativo: Menú Principal Unificado (todo lo extra vive aquí) -->
+  <!-- Diálogo nativo: Menú Principal Unificado -->
   <dialog id="menu-dialog" closedby="any" aria-labelledby="menu-dialog-title">
     <div class="dialog-card dialog-menu">
       <button type="button" class="dialog-close-x" data-close-dialog="menu-dialog" aria-label="Cerrar menú">✕</button>
@@ -80,9 +69,12 @@
         </button>
       </div>
 
-      <!-- Selector compacto de Nivel de Dificultad -->
+      <!-- Selector progresivo de Nivel de Dificultad (bloqueado en orden) -->
       <div class="menu-block">
-        <div class="menu-block-label">Nivel de dificultad</div>
+        <div class="menu-block-header">
+          <span class="menu-block-label">Nivel de dificultad</span>
+          <span class="menu-block-progress" id="menu-level-progress-text"></span>
+        </div>
         <div class="menu-levels-grid" id="menu-levels-grid" role="group" aria-label="Nivel de dificultad"></div>
       </div>
 
@@ -137,7 +129,7 @@
       <div class="qr-frame">
         <img
           src="./assets/qr-mobile.svg"
-          alt="Código QR para abrir LucasLingo en el móvil"
+          alt="Código QR para abrir Leo Inglés en el móvil"
           width="176"
           height="176"
           class="qr-img"
@@ -208,26 +200,13 @@
     </div>
   </dialog>
 
-  <!-- Diálogo nativo: Ajustes Familia -->
+  <!-- Diálogo nativo: Ajustes -->
   <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-dialog-title">
     <div class="dialog-card dialog-settings">
       <button type="button" class="dialog-close-x" data-close-dialog="settings-dialog" aria-label="Cerrar ajustes">✕</button>
       <h1 id="settings-dialog-title" class="dialog-title">Ajustes</h1>
 
       <form id="settings-form" class="settings-form">
-        <div class="field-group">
-          <label for="learner-name-input" class="field-label">Nombre</label>
-          <input
-            id="learner-name-input"
-            name="learnerName"
-            type="text"
-            maxlength="22"
-            autocomplete="given-name"
-            class="text-input"
-            required
-          >
-        </div>
-
         <div class="toggle-list">
           <label class="toggle-row" for="uppercase-checkbox">
             <span class="toggle-title">MAYÚSCULAS (ABC)</span>
@@ -251,7 +230,7 @@
             <select id="voice-select" class="select-input">
               <option value="">✨ Voz natural de estudio Leo</option>
             </select>
-            <button type="button" class="btn-3d btn-secondary btn-sm" id="test-voice-btn">
+            <button type="button" class="btn-3d btn-secondary btn-sm" id="test-voice-btn" aria-label="Probar voz">
               🔊
             </button>
           </div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lucaslingo-oral-v7';
+const CACHE_NAME = 'leo-ingles-oral-v8';
 const PRECACHE_ASSETS = [
   './',
   './index.html',

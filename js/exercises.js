@@ -215,14 +215,10 @@ function makeListenPicExercise(target, pool, { optionCount = 4, showPromptEn = t
 }
 
 function makePickSoundExercise(target, pool, { speakerCount = 3 } = {}) {
-  const colors = ['#0284C7', '#7C3AED', '#D97706', '#0D9488'];
-  const lips = ['#036093', '#5B21B6', '#A15603', '#0F6A62'];
   const distractors = pickDistractors(pool, target.id, speakerCount - 1);
   const audioOptions = shuffle([target, ...distractors]).map((item, idx) => ({
     ...item,
     speakerNumber: idx + 1,
-    speakerColor: colors[idx % colors.length],
-    speakerLip: lips[idx % lips.length],
   }));
   return {
     id: `ps-${target.id}-${Math.random().toString(36).slice(2, 6)}`,
@@ -279,16 +275,14 @@ function makeOralDialogueExercise(
 }
 
 function makeAudioPairsExercise(itemsList) {
-  const soundColors = [
-    { bg: '#EFF6FF', border: '#60A5FA', label: 'Sonido 1', icon: '🎵' },
-    { bg: '#F5F3FF', border: '#A78BFA', label: 'Sonido 2', icon: '🎶' },
-    { bg: '#FFFBEB', border: '#FBBF24', label: 'Sonido 3', icon: '🔔' },
-    { bg: '#ECFDF5', border: '#34D399', label: 'Sonido 4', icon: '🎺' },
-    { bg: '#FDF2F8', border: '#F472B6', label: 'Sonido 5', icon: '🎸' },
-    { bg: '#ECFEFF', border: '#22D3EE', label: 'Sonido 6', icon: '🥁' },
-  ];
+  const leftAudios = shuffle(itemsList).map((w, idx) => ({
+    id: w.id,
+    en: w.en,
+    phonetic: w.phonetic,
+    audioNumber: idx + 1,
+  }));
 
-  const leftPictures = shuffle(
+  const rightPictures = shuffle(
     itemsList.map((w) => ({
       id: w.id,
       emoji: w.emoji,
@@ -299,22 +293,15 @@ function makeAudioPairsExercise(itemsList) {
     }))
   );
 
-  const rightSounds = shuffle(itemsList).map((w, idx) => ({
-    id: w.id,
-    en: w.en,
-    phonetic: w.phonetic,
-    ...soundColors[idx % soundColors.length],
-  }));
-
   return {
     id: `ap-${Math.random().toString(36).slice(2, 6)}`,
     type: 'audio-pairs',
     kicker: '🎵 Sonido y Significado',
-    promptTitle: `Une cada uno de los ${itemsList.length} sonidos con su tarjeta`,
+    promptTitle: `Escucha a la izquierda y une cada audio con su significado`,
     pairsCount: itemsList.length,
     words: itemsList,
-    leftPictures,
-    rightSounds,
+    leftAudios,
+    rightPictures,
   };
 }
 
