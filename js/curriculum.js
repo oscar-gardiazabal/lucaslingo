@@ -65,13 +65,14 @@ export const DIFFICULTY_LEVELS = [
 export const LESSON_META = [
   { index: 0, title: 'Escucha y Repite', badge: 'Paso 1', icon: '🎧' },
   { index: 1, title: 'Habla Tú Solo', badge: 'Paso 2', icon: '🎙️' },
-  { index: 2, title: 'Conversa con Leo', badge: 'Paso 3', icon: '💬' },
+  { index: 2, title: 'Escucha y Responde', badge: 'Paso 3', icon: '💬' },
   { index: 3, title: 'Gran Jefe Oral', badge: 'Paso 4', icon: '👑' },
 ];
 
 export const UNITS = [
   {
     id: 'hello',
+    imageId: 'hello',
     number: 1,
     title: '¡Hola, amigos!',
     titleEn: 'Hello, Friends!',
@@ -108,31 +109,32 @@ export const UNITS = [
       {
         id: 'st-hel-1',
         storyEn: 'Look at the sun! Good morning, my friend! Thank you for the gift!',
-        questionEs: '¿Cuándo saluda Leo y qué hace después?',
+        questionEs: '¿Cuándo saluda y qué hace después?',
         options: [
-          { id: 'ok', emoji: '🌅💝', es: 'Por la mañana y da las gracias', correct: true },
-          { id: 'd1', emoji: '🌙😴', es: 'Por la noche antes de dormir' },
-          { id: 'd2', emoji: '🙋❌', es: 'Se despide diciendo que no' },
-          { id: 'd3', emoji: '❌🎁', es: 'Dice que no quiere el regalo' },
+          { id: 'ok', emoji: '🌅💝', imageIds: ['morning', 'thanks'], es: 'Por la mañana y da las gracias', correct: true },
+          { id: 'd1', emoji: '🌙😴', imageIds: ['night', 'sleepy'], es: 'Por la noche antes de dormir' },
+          { id: 'd2', emoji: '🙋❌', imageIds: ['bye', 'no'], es: 'Se despide diciendo que no' },
+          { id: 'd3', emoji: '❌🎁', imageIds: ['no', 'thanks'], es: 'Dice que no quiere el regalo' },
         ],
       },
       {
         id: 'st-hel-2',
         storyEn: 'I am tired! Look at the moon. Good night, bye-bye!',
-        questionEs: '¿Qué está haciendo Leo en esta historia?',
+        questionEs: '¿Qué ocurre en esta historia?',
         options: [
-          { id: 'ok', emoji: '🌙🙋', es: 'Despedirse para ir a dormir', correct: true },
-          { id: 'd1', emoji: '🌅🤝', es: 'Llegar al cole por la mañana' },
-          { id: 'd2', emoji: '🙏💝', es: 'Pedir un regalo por favor' },
-          { id: 'd3', emoji: '✅👋', es: 'Decir hola y buenos días' },
+          { id: 'ok', emoji: '🌙🙋', imageIds: ['night', 'bye'], es: 'Despedirse para ir a dormir', correct: true },
+          { id: 'd1', emoji: '🌅🤝', imageIds: ['morning', 'friend'], es: 'Llegar al cole por la mañana' },
+          { id: 'd2', emoji: '🙏💝', imageIds: ['please', 'thanks'], es: 'Pedir un regalo por favor' },
+          { id: 'd3', emoji: '✅👋', imageIds: ['yes', 'hello'], es: 'Decir hola y buenos días' },
         ],
       },
     ],
     dialogues: [
       {
         id: 'd-hello-1',
+        imageId: 'hello',
         leoPromptEn: 'Hello, my friend!',
-        situationEs: 'Leo te saluda con la mano. ¡Salúdale tú en inglés!',
+        situationEs: 'Te saludan con la mano. ¡Saluda tú en inglés!',
         answerEn: 'Hello',
         acceptedEn: ['Hello', 'Hi', 'Hello friend', 'Hello my friend'],
         phonetic: 'je-lóu',
@@ -140,8 +142,9 @@ export const UNITS = [
       },
       {
         id: 'd-hello-2',
+        imageId: 'morning',
         leoPromptEn: 'Look at the morning sun! Good morning!',
-        situationEs: 'Sale el sol por la mañana. ¿Qué le respondes a Leo?',
+        situationEs: 'Sale el sol por la mañana. ¿Cómo saludas en inglés?',
         answerEn: 'Good morning',
         acceptedEn: ['Good morning', 'Morning'],
         phonetic: 'gud mór-ning',
@@ -149,8 +152,9 @@ export const UNITS = [
       },
       {
         id: 'd-hello-3',
+        imageId: 'thanks',
         leoPromptEn: 'Here is a present for you!',
-        situationEs: 'Leo te da un regalo. ¿Cómo le das las gracias en inglés?',
+        situationEs: 'Te dan un regalo. ¿Cómo das las gracias en inglés?',
         answerEn: 'Thank you',
         acceptedEn: ['Thank you', 'Thanks'],
         phonetic: 'zank iú',
@@ -158,6 +162,7 @@ export const UNITS = [
       },
       {
         id: 'd-hello-4',
+        imageId: 'night',
         leoPromptEn: 'Look at the moon! Time to sleep!',
         situationEs: 'Ya es de noche. Despídete antes de dormir:',
         answerEn: 'Good night',
@@ -169,6 +174,7 @@ export const UNITS = [
   },
   {
     id: 'colours',
+    imageId: 'ph-col-1',
     number: 2,
     title: 'Arcoíris de Colores',
     titleEn: 'Magic Colours!',
@@ -205,31 +211,32 @@ export const UNITS = [
       {
         id: 'st-col-1',
         storyEn: 'Look at my garden! I have a red strawberry and a yellow flower.',
-        questionEs: '¿De qué dos colores son las cosas del jardín de Leo?',
+        questionEs: '¿De qué dos colores son las cosas del jardín?',
         options: [
-          { id: 'ok', emoji: '🍓🌻', es: 'Rojo y amarillo', correct: true },
-          { id: 'd1', emoji: '🐳🍀', es: 'Azul y verde' },
-          { id: 'd2', emoji: '🦩🍇', es: 'Rosa y morado' },
-          { id: 'd3', emoji: '🐈‍⬛⛄', es: 'Negro y blanco' },
+          { id: 'ok', emoji: '🍓🌻', imageIds: ['red', 'yellow'], es: 'Rojo y amarillo', correct: true },
+          { id: 'd1', emoji: '🐳🍀', imageIds: ['blue', 'green'], es: 'Azul y verde' },
+          { id: 'd2', emoji: '🦩🍇', imageIds: ['pink', 'purple'], es: 'Rosa y morado' },
+          { id: 'd3', emoji: '🐈‍⬛⛄', imageIds: ['black', 'white'], es: 'Negro y blanco' },
         ],
       },
       {
         id: 'st-col-2',
         storyEn: 'Look at the sea! A big blue whale and a pink bird!',
-        questionEs: '¿Qué colores ve Leo junto al mar?',
+        questionEs: '¿Qué dos colores aparecen junto al mar?',
         options: [
-          { id: 'ok', emoji: '🐳🦩', es: 'Azul y rosa', correct: true },
-          { id: 'd1', emoji: '🍊🍓', es: 'Naranja y rojo' },
-          { id: 'd2', emoji: '🐈‍⬛🌻', es: 'Negro y amarillo' },
-          { id: 'd3', emoji: '🍇🍀', es: 'Morado y verde' },
+          { id: 'ok', emoji: '🐳🦩', imageIds: ['blue', 'pink'], es: 'Azul y rosa', correct: true },
+          { id: 'd1', emoji: '🍊🍓', imageIds: ['orange', 'red'], es: 'Naranja y rojo' },
+          { id: 'd2', emoji: '🐈‍⬛🌻', imageIds: ['black', 'yellow'], es: 'Negro y amarillo' },
+          { id: 'd3', emoji: '🍇🍀', imageIds: ['purple', 'green'], es: 'Morado y verde' },
         ],
       },
     ],
     dialogues: [
       {
         id: 'd-col-1',
+        imageId: 'red',
         leoPromptEn: 'Look at the strawberry! What colour is it?',
-        situationEs: 'Leo pregunta de qué color es la fresa:',
+        situationEs: '¿De qué color es esta fresa? Dilo en inglés:',
         answerEn: 'Red',
         acceptedEn: ['Red', 'It is red'],
         phonetic: 'red',
@@ -238,8 +245,9 @@ export const UNITS = [
       },
       {
         id: 'd-col-2',
+        imageId: 'blue',
         leoPromptEn: 'Look at the big whale! What colour is it?',
-        situationEs: 'Leo pregunta de qué color es la ballena azul:',
+        situationEs: '¿De qué color es la ballena? Dilo en inglés:',
         answerEn: 'Blue',
         acceptedEn: ['Blue', 'It is blue'],
         phonetic: 'blúu',
@@ -248,6 +256,7 @@ export const UNITS = [
       },
       {
         id: 'd-col-3',
+        imageId: 'green',
         leoPromptEn: 'Look at the clover leaf! What colour is it?',
         situationEs: '¿De qué color es el trébol verde?',
         answerEn: 'Green',
@@ -258,6 +267,7 @@ export const UNITS = [
       },
       {
         id: 'd-col-4',
+        imageId: 'yellow',
         leoPromptEn: 'Look at the sunflower! What colour is it?',
         situationEs: '¿De qué color es el girasol amarillo?',
         answerEn: 'Yellow',
@@ -270,6 +280,7 @@ export const UNITS = [
   },
   {
     id: 'numbers',
+    imageId: 'ph-num-1',
     number: 3,
     title: '¡Contamos del 1 al 10!',
     titleEn: 'Numbers 1 to 10',
@@ -307,12 +318,12 @@ export const UNITS = [
       {
         id: 'st-num-1',
         storyEn: 'Look at my basket! I have four apples and two bananas.',
-        questionEs: '¿Cuántas frutas de cada tipo lleva Leo en la cesta?',
+        questionEs: '¿Cuántas frutas de cada tipo hay en la cesta?',
         options: [
-          { id: 'ok', emoji: '4️⃣2️⃣', es: 'Cuatro manzanas y dos plátanos', correct: true },
-          { id: 'd1', emoji: '8️⃣1️⃣', es: 'Ocho manzanas y un plátano' },
-          { id: 'd2', emoji: '🔟5️⃣', es: 'Diez manzanas y cinco plátanos' },
-          { id: 'd3', emoji: '3️⃣7️⃣', es: 'Tres manzanas y siete plátanos' },
+          { id: 'ok', emoji: '4️⃣2️⃣', imageIds: ['four', 'two'], es: 'Cuatro manzanas y dos plátanos', correct: true },
+          { id: 'd1', emoji: '8️⃣1️⃣', imageIds: ['eight', 'one'], es: 'Ocho manzanas y un plátano' },
+          { id: 'd2', emoji: '🔟5️⃣', imageIds: ['ten', 'five'], es: 'Diez manzanas y cinco plátanos' },
+          { id: 'd3', emoji: '3️⃣7️⃣', imageIds: ['three', 'seven'], es: 'Tres manzanas y siete plátanos' },
         ],
       },
       {
@@ -320,18 +331,19 @@ export const UNITS = [
         storyEn: 'Count the rockets in the sky! Six, seven, eight! Eight rockets!',
         questionEs: '¿Cuántos cohetes hay en total en el cielo?',
         options: [
-          { id: 'ok', emoji: '8️⃣🚀', es: 'Ocho cohetes', correct: true },
-          { id: 'd1', emoji: '2️⃣🚀', es: 'Dos cohetes' },
-          { id: 'd2', emoji: '5️⃣🚀', es: 'Cinco cohetes' },
-          { id: 'd3', emoji: '🔟🚀', es: 'Diez cohetes' },
+          { id: 'ok', emoji: '8️⃣🚀', imageIds: ['eight', 'rocket'], es: 'Ocho cohetes', correct: true },
+          { id: 'd1', emoji: '2️⃣🚀', imageIds: ['two', 'rocket'], es: 'Dos cohetes' },
+          { id: 'd2', emoji: '5️⃣🚀', imageIds: ['five', 'rocket'], es: 'Cinco cohetes' },
+          { id: 'd3', emoji: '🔟🚀', imageIds: ['ten', 'rocket'], es: 'Diez cohetes' },
         ],
       },
     ],
     dialogues: [
       {
         id: 'd-num-1',
+        imageId: 'three',
         leoPromptEn: 'Count with me! One, two...',
-        situationEs: 'Sigue contando después de Leo: Uno, dos y...',
+        situationEs: 'Sigue contando en voz alta: Uno, dos y...',
         answerEn: 'Three',
         acceptedEn: ['Three'],
         phonetic: 'zríi',
@@ -340,6 +352,7 @@ export const UNITS = [
       },
       {
         id: 'd-num-2',
+        imageId: 'five',
         leoPromptEn: 'Show me one hand! How many fingers?',
         situationEs: '¿Cuántos dedos tienes en una mano? Dilo en inglés:',
         answerEn: 'Five',
@@ -350,6 +363,7 @@ export const UNITS = [
       },
       {
         id: 'd-num-3',
+        imageId: 'ten',
         leoPromptEn: 'Almost there! Eight, nine...',
         situationEs: '¿Qué número viene después del nueve?',
         answerEn: 'Ten',
@@ -362,6 +376,7 @@ export const UNITS = [
   },
   {
     id: 'animals',
+    imageId: 'dog',
     number: 4,
     title: 'Safari de Animales',
     titleEn: 'Amazing Animals',
@@ -401,10 +416,10 @@ export const UNITS = [
         storyEn: 'At the pond, a green frog jumps and a little duck swims!',
         questionEs: '¿Qué dos animales están jugando en el estanque?',
         options: [
-          { id: 'ok', emoji: '🐸🦆', es: 'Una rana y un pato', correct: true },
-          { id: 'd1', emoji: '🦁🐘', es: 'Un león y un elefante' },
-          { id: 'd2', emoji: '🐶🐱', es: 'Un perro y un gato' },
-          { id: 'd3', emoji: '🐵🐰', es: 'Un mono y un conejo' },
+          { id: 'ok', emoji: '🐸🦆', imageIds: ['frog', 'duck'], es: 'Una rana y un pato', correct: true },
+          { id: 'd1', emoji: '🦁🐘', imageIds: ['lion', 'elephant'], es: 'Un león y un elefante' },
+          { id: 'd2', emoji: '🐶🐱', imageIds: ['dog', 'cat'], es: 'Un perro y un gato' },
+          { id: 'd3', emoji: '🐵🐰', imageIds: ['monkey', 'rabbit'], es: 'Un mono y un conejo' },
         ],
       },
       {
@@ -412,18 +427,19 @@ export const UNITS = [
         storyEn: 'In the safari, the big elephant walks with a funny monkey!',
         questionEs: '¿Quiénes caminan juntos en el safari?',
         options: [
-          { id: 'ok', emoji: '🐘🐵', es: 'El elefante y el mono', correct: true },
-          { id: 'd1', emoji: '🐠🐦', es: 'El pez y el pájaro' },
-          { id: 'd2', emoji: '🐱🐸', es: 'El gato y la rana' },
-          { id: 'd3', emoji: '🐶🦆', es: 'El perro y el pato' },
+          { id: 'ok', emoji: '🐘🐵', imageIds: ['elephant', 'monkey'], es: 'El elefante y el mono', correct: true },
+          { id: 'd1', emoji: '🐠🐦', imageIds: ['fish', 'bird'], es: 'El pez y el pájaro' },
+          { id: 'd2', emoji: '🐱🐸', imageIds: ['cat', 'frog'], es: 'El gato y la rana' },
+          { id: 'd3', emoji: '🐶🦆', imageIds: ['dog', 'duck'], es: 'El perro y el pato' },
         ],
       },
     ],
     dialogues: [
       {
         id: 'd-ani-1',
+        imageId: 'dog',
         leoPromptEn: 'Woof, woof! What animal is this?',
-        situationEs: '¡Guau, guau! Responde a Leo qué animal es en inglés:',
+        situationEs: '¡Guau, guau! ¿Qué animal es en inglés?',
         answerEn: 'Dog',
         acceptedEn: ['Dog', 'A dog'],
         phonetic: 'dog',
@@ -431,6 +447,7 @@ export const UNITS = [
       },
       {
         id: 'd-ani-2',
+        imageId: 'cat',
         leoPromptEn: 'Meow, meow! Who is purring?',
         situationEs: '¡Miau! Dime en inglés quién está maullando:',
         answerEn: 'Cat',
@@ -440,8 +457,9 @@ export const UNITS = [
       },
       {
         id: 'd-ani-3',
+        imageId: 'lion',
         leoPromptEn: 'Roar! Who is the king of the jungle?',
-        situationEs: '¡Grrr! ¿Qué animal es Leo en inglés?',
+        situationEs: '¡Grrr! ¿Cómo se dice león en inglés?',
         answerEn: 'Lion',
         acceptedEn: ['Lion', 'A lion'],
         phonetic: 'lái-on',
@@ -449,6 +467,7 @@ export const UNITS = [
       },
       {
         id: 'd-ani-4',
+        imageId: 'frog',
         leoPromptEn: 'Ribbit, ribbit! Who jumps in the water?',
         situationEs: '¡Croac, croac! ¿Quién salta en el charco?',
         answerEn: 'Frog',
@@ -460,6 +479,7 @@ export const UNITS = [
   },
   {
     id: 'family',
+    imageId: 'family',
     number: 5,
     title: 'Mi Familia',
     titleEn: 'My Family',
@@ -497,10 +517,10 @@ export const UNITS = [
         storyEn: 'At home, grandma reads a story to my little baby brother.',
         questionEs: '¿Quiénes están leyendo el cuento en casa?',
         options: [
-          { id: 'ok', emoji: '👵👶', es: 'La abuela y el hermano bebé', correct: true },
-          { id: 'd1', emoji: '👨👧', es: 'El papá y la hermana' },
-          { id: 'd2', emoji: '👩👴', es: 'La mamá y el abuelo' },
-          { id: 'd3', emoji: '👦👨', es: 'El hermano mayor y papá' },
+          { id: 'ok', emoji: '👵👶', imageIds: ['grandma', 'baby'], es: 'La abuela y el hermano bebé', correct: true },
+          { id: 'd1', emoji: '👨👧', imageIds: ['dad', 'sister'], es: 'El papá y la hermana' },
+          { id: 'd2', emoji: '👩👴', imageIds: ['mum', 'grandpa'], es: 'La mamá y el abuelo' },
+          { id: 'd3', emoji: '👦👨', imageIds: ['brother', 'dad'], es: 'El hermano mayor y papá' },
         ],
       },
       {
@@ -508,16 +528,17 @@ export const UNITS = [
         storyEn: 'Mum and dad are in the garden with my sister!',
         questionEs: '¿Quiénes están juntos en el jardín?',
         options: [
-          { id: 'ok', emoji: '👩👨👧', es: 'Mamá, papá y mi hermana', correct: true },
-          { id: 'd1', emoji: '👵👴', es: 'El abuelo y la abuela' },
-          { id: 'd2', emoji: '👶🏡', es: 'Solo el bebé en la cuna' },
-          { id: 'd3', emoji: '👦👴', es: 'Mi hermano con el abuelo' },
+          { id: 'ok', emoji: '👩👨👧', imageIds: ['mum', 'dad'], es: 'Mamá, papá y mi hermana', correct: true },
+          { id: 'd1', emoji: '👵👴', imageIds: ['grandma', 'grandpa'], es: 'El abuelo y la abuela' },
+          { id: 'd2', emoji: '👶🏡', imageIds: ['baby', 'family'], es: 'Solo el bebé en la cuna' },
+          { id: 'd3', emoji: '👦👴', imageIds: ['brother', 'grandpa'], es: 'Mi hermano con el abuelo' },
         ],
       },
     ],
     dialogues: [
       {
         id: 'd-fam-1',
+        imageId: 'mum',
         leoPromptEn: 'Look! Say hello to mum!',
         situationEs: 'Saluda a mamá en inglés:',
         answerEn: 'Hello mum',
@@ -527,6 +548,7 @@ export const UNITS = [
       },
       {
         id: 'd-fam-2',
+        imageId: 'dad',
         leoPromptEn: 'Now say hello to dad!',
         situationEs: 'Saluda a papá en inglés:',
         answerEn: 'Hello dad',
@@ -536,6 +558,7 @@ export const UNITS = [
       },
       {
         id: 'd-fam-3',
+        imageId: 'baby',
         leoPromptEn: 'Shhh! Who is sleeping in the cradle?',
         situationEs: '¿Quién es el pequeñín de la casa?',
         answerEn: 'Baby',
@@ -547,6 +570,7 @@ export const UNITS = [
   },
   {
     id: 'body',
+    imageId: 'hands',
     number: 6,
     title: 'Cabeza, Hombros y Pies',
     titleEn: 'My Body',
@@ -582,29 +606,30 @@ export const UNITS = [
       {
         id: 'st-bod-1',
         storyEn: 'Let us dance! Clap your hands and jump with your two feet!',
-        questionEs: '¿Qué partes del cuerpo pide mover Leo para bailar?',
+        questionEs: '¿Qué partes del cuerpo se mueven en el baile?',
         options: [
-          { id: 'ok', emoji: '👐🦶', es: 'Las manos y los pies', correct: true },
-          { id: 'd1', emoji: '👀👃', es: 'Los ojos y la nariz' },
-          { id: 'd2', emoji: '👂👄', es: 'Las orejas y la boca' },
-          { id: 'd3', emoji: '🙂👃', es: 'La cabeza y la nariz' },
+          { id: 'ok', emoji: '👐🦶', imageIds: ['hands', 'feet'], es: 'Las manos y los pies', correct: true },
+          { id: 'd1', emoji: '👀👃', imageIds: ['eyes', 'nose'], es: 'Los ojos y la nariz' },
+          { id: 'd2', emoji: '👂👄', imageIds: ['ears', 'mouth'], es: 'Las orejas y la boca' },
+          { id: 'd3', emoji: '🙂👃', imageIds: ['head', 'nose'], es: 'La cabeza y la nariz' },
         ],
       },
       {
         id: 'st-bod-2',
         storyEn: 'Close your two eyes and touch your nose!',
-        questionEs: '¿Qué dos cosas pide hacer Leo en el juego?',
+        questionEs: '¿Qué dos acciones pide el juego?',
         options: [
-          { id: 'ok', emoji: '👀👃', es: 'Cerrar los ojos y tocar la nariz', correct: true },
-          { id: 'd1', emoji: '👐🦵', es: 'Mover las manos y las piernas' },
-          { id: 'd2', emoji: '👄👂', es: 'Abrir la boca y tocar las orejas' },
-          { id: 'd3', emoji: '🦶🙂', es: 'Saltar con los pies y girar la cabeza' },
+          { id: 'ok', emoji: '👀👃', imageIds: ['eyes', 'nose'], es: 'Cerrar los ojos y tocar la nariz', correct: true },
+          { id: 'd1', emoji: '👐🦵', imageIds: ['hands', 'legs'], es: 'Mover las manos y las piernas' },
+          { id: 'd2', emoji: '👄👂', imageIds: ['mouth', 'ears'], es: 'Abrir la boca y tocar las orejas' },
+          { id: 'd3', emoji: '🦶🙂', imageIds: ['feet', 'head'], es: 'Saltar con los pies y girar la cabeza' },
         ],
       },
     ],
     dialogues: [
       {
         id: 'd-bod-1',
+        imageId: 'hands',
         leoPromptEn: 'Clap, clap, clap! Move your...',
         situationEs: '¡Da una palmada y di en inglés con qué aplaudes!',
         answerEn: 'Hands',
@@ -614,6 +639,7 @@ export const UNITS = [
       },
       {
         id: 'd-bod-2',
+        imageId: 'eyes',
         leoPromptEn: 'Peek-a-boo! Blink your...',
         situationEs: '¡Parpadea y di cómo se llaman los ojos en inglés!',
         answerEn: 'Eyes',
@@ -623,6 +649,7 @@ export const UNITS = [
       },
       {
         id: 'd-bod-3',
+        imageId: 'feet',
         leoPromptEn: 'Stomp, stomp! Jump with your...',
         situationEs: '¡Pisa fuerte y di cómo se llaman los pies en inglés!',
         answerEn: 'Feet',
@@ -634,6 +661,7 @@ export const UNITS = [
   },
   {
     id: 'food',
+    imageId: 'apple',
     number: 7,
     title: '¡Qué Rico! La Comida',
     titleEn: 'Yummy Food!',
@@ -671,31 +699,32 @@ export const UNITS = [
       {
         id: 'st-fod-1',
         storyEn: 'For lunch, I want hot pizza and cold water, please!',
-        questionEs: '¿Qué pide Leo para comer y beber?',
+        questionEs: '¿Qué piden para comer y beber?',
         options: [
-          { id: 'ok', emoji: '🍕💧', es: 'Pizza caliente y agua fría', correct: true },
-          { id: 'd1', emoji: '🎂🥛', es: 'Pastel y un vaso de leche' },
-          { id: 'd2', emoji: '🍌🧀', es: 'Un plátano y queso' },
-          { id: 'd3', emoji: '🍦🥚', es: 'Un helado y un huevo' },
+          { id: 'ok', emoji: '🍕💧', imageIds: ['pizza', 'water'], es: 'Pizza caliente y agua fría', correct: true },
+          { id: 'd1', emoji: '🎂🥛', imageIds: ['cake', 'milk'], es: 'Pastel y un vaso de leche' },
+          { id: 'd2', emoji: '🍌🧀', imageIds: ['banana', 'cheese'], es: 'Un plátano y queso' },
+          { id: 'd3', emoji: '🍦🥚', imageIds: ['icecream', 'egg'], es: 'Un helado y un huevo' },
         ],
       },
       {
         id: 'st-fod-2',
         storyEn: 'For breakfast, I eat bread with cheese and drink milk!',
-        questionEs: '¿Qué toma Leo para desayunar?',
+        questionEs: '¿Qué hay hoy para desayunar?',
         options: [
-          { id: 'ok', emoji: '🍞🧀🥛', es: 'Pan con queso y leche', correct: true },
-          { id: 'd1', emoji: '🍕🍦', es: 'Pizza y helado' },
-          { id: 'd2', emoji: '🍎💧', es: 'Manzana y agua' },
-          { id: 'd3', emoji: '🎂🍌', es: 'Pastel y plátano' },
+          { id: 'ok', emoji: '🍞🧀🥛', imageIds: ['bread', 'cheese'], es: 'Pan con queso y leche', correct: true },
+          { id: 'd1', emoji: '🍕🍦', imageIds: ['pizza', 'icecream'], es: 'Pizza y helado' },
+          { id: 'd2', emoji: '🍎💧', imageIds: ['apple', 'water'], es: 'Manzana y agua' },
+          { id: 'd3', emoji: '🎂🍌', imageIds: ['cake', 'banana'], es: 'Pastel y plátano' },
         ],
       },
     ],
     dialogues: [
       {
         id: 'd-fod-1',
+        imageId: 'water',
         leoPromptEn: 'Are you thirsty? Ask for water politely!',
-        situationEs: 'Tienes sed. Pídele agua por favor a Leo en inglés:',
+        situationEs: 'Tienes sed. Pide agua por favor en inglés:',
         answerEn: 'Water please',
         acceptedEn: ['Water please', 'Water'],
         phonetic: 'uó-ter plíis',
@@ -703,6 +732,7 @@ export const UNITS = [
       },
       {
         id: 'd-fod-2',
+        imageId: 'banana',
         leoPromptEn: 'Monkeys love this yellow fruit! What is it?',
         situationEs: '¿Qué fruta amarilla les encanta a los monos?',
         answerEn: 'Banana',
@@ -712,6 +742,7 @@ export const UNITS = [
       },
       {
         id: 'd-fod-3',
+        imageId: 'cake',
         leoPromptEn: 'Happy birthday! Blow the candles on the...',
         situationEs: '¡Cumpleaños feliz! ¿Dónde soplas las velas?',
         answerEn: 'Cake',
@@ -723,6 +754,7 @@ export const UNITS = [
   },
   {
     id: 'school',
+    imageId: 'bag',
     number: 8,
     title: 'Mi Cole y Juguetes',
     titleEn: 'School & Toys',
@@ -759,29 +791,30 @@ export const UNITS = [
       {
         id: 'st-sch-1',
         storyEn: 'I put my blue book and my pencil inside my school bag!',
-        questionEs: '¿Qué guarda Leo dentro de la mochila del cole?',
+        questionEs: '¿Qué hay guardado dentro de la mochila del cole?',
         options: [
-          { id: 'ok', emoji: '📘✏️🎒', es: 'El libro azul y el lápiz', correct: true },
-          { id: 'd1', emoji: '🚲⚽', es: 'La bici y la pelota' },
-          { id: 'd2', emoji: '🚗🧸', es: 'El coche y el osito' },
-          { id: 'd3', emoji: '🪆🪑', es: 'La muñeca y la silla' },
+          { id: 'ok', emoji: '📘✏️🎒', imageIds: ['book', 'pencil'], es: 'El libro azul y el lápiz', correct: true },
+          { id: 'd1', emoji: '🚲⚽', imageIds: ['bike', 'ball'], es: 'La bici y la pelota' },
+          { id: 'd2', emoji: '🚗🧸', imageIds: ['car', 'teddy'], es: 'El coche y el osito' },
+          { id: 'd3', emoji: '🪆🪑', imageIds: ['doll', 'chair'], es: 'La muñeca y la silla' },
         ],
       },
       {
         id: 'st-sch-2',
         storyEn: 'In the park, I ride my bike and play with my ball!',
-        questionEs: '¿Con qué dos cosas juega Leo en el parque?',
+        questionEs: '¿Con qué dos cosas juegan en el parque?',
         options: [
-          { id: 'ok', emoji: '🚲⚽', es: 'Con la bici y la pelota', correct: true },
-          { id: 'd1', emoji: '📘✏️', es: 'Con el libro y el lápiz' },
-          { id: 'd2', emoji: '🪑🎒', es: 'Con la silla y la mochila' },
-          { id: 'd3', emoji: '🧸🪆', es: 'Con el osito y la muñeca' },
+          { id: 'ok', emoji: '🚲⚽', imageIds: ['bike', 'ball'], es: 'Con la bici y la pelota', correct: true },
+          { id: 'd1', emoji: '📘✏️', imageIds: ['book', 'pencil'], es: 'Con el libro y el lápiz' },
+          { id: 'd2', emoji: '🪑🎒', imageIds: ['chair', 'bag'], es: 'Con la silla y la mochila' },
+          { id: 'd3', emoji: '🧸🪆', imageIds: ['teddy', 'doll'], es: 'Con el osito y la muñeca' },
         ],
       },
     ],
     dialogues: [
       {
         id: 'd-sch-1',
+        imageId: 'ball',
         leoPromptEn: 'Goal! Kick the round...',
         situationEs: '¡Gol! ¿Con qué juguete marcas un gol?',
         answerEn: 'Ball',
@@ -791,6 +824,7 @@ export const UNITS = [
       },
       {
         id: 'd-sch-2',
+        imageId: 'book',
         leoPromptEn: 'Story time! Open your...',
         situationEs: '¡Hora del cuento! ¿Qué abrimos para ver las historias?',
         answerEn: 'Book',
@@ -800,6 +834,7 @@ export const UNITS = [
       },
       {
         id: 'd-sch-3',
+        imageId: 'car',
         leoPromptEn: 'Beep, beep! Vroom, vroom! What toy is it?',
         situationEs: '¡Pi, pi! ¿Qué vehículo va por la carretera?',
         answerEn: 'Car',
@@ -811,6 +846,7 @@ export const UNITS = [
   },
   {
     id: 'weather',
+    imageId: 'rainbow',
     number: 9,
     title: 'Emociones y el Cielo',
     titleEn: 'Feelings & Weather',
@@ -849,27 +885,28 @@ export const UNITS = [
         storyEn: 'Look outside! After the rain, there is a big sun and a rainbow!',
         questionEs: '¿Qué aparece en el cielo después de la lluvia?',
         options: [
-          { id: 'ok', emoji: '☀️🌈', es: 'El sol grande y un arcoíris', correct: true },
-          { id: 'd1', emoji: '🥶❄️', es: 'Mucho frío y tormenta' },
-          { id: 'd2', emoji: '😢🥱', es: 'Nubes grises y tristeza' },
-          { id: 'd3', emoji: '🌧️🥶', es: 'Más lluvia y viento frío' },
+          { id: 'ok', emoji: '☀️🌈', imageIds: ['sun', 'rainbow'], es: 'El sol grande y un arcoíris', correct: true },
+          { id: 'd1', emoji: '🥶❄️', imageIds: ['cold'], es: 'Mucho frío y tormenta' },
+          { id: 'd2', emoji: '😢🥱', imageIds: ['sad', 'sleepy'], es: 'Nubes grises y tristeza' },
+          { id: 'd3', emoji: '🌧️🥶', imageIds: ['rain', 'cold'], es: 'Más lluvia y viento frío' },
         ],
       },
       {
         id: 'st-wea-2',
         storyEn: 'It is very hot today! I am thirsty and sleepy.',
-        questionEs: '¿Qué tiempo hace hoy y cómo está Leo?',
+        questionEs: '¿Qué tiempo hace hoy y cómo se siente?',
         options: [
-          { id: 'ok', emoji: '🥵🥱', es: 'Hace mucho calor y tiene sueño', correct: true },
-          { id: 'd1', emoji: '🥶😄', es: 'Hace mucho frío y salta' },
-          { id: 'd2', emoji: '🌧️😢', es: 'Llueve y está triste' },
-          { id: 'd3', emoji: '🌈😋', es: 'Hace frío y ve un arcoíris' },
+          { id: 'ok', emoji: '🥵🥱', imageIds: ['hot', 'sleepy'], es: 'Hace mucho calor y tiene sueño', correct: true },
+          { id: 'd1', emoji: '🥶😄', imageIds: ['cold', 'happy'], es: 'Hace mucho frío y salta' },
+          { id: 'd2', emoji: '🌧️😢', imageIds: ['rain', 'sad'], es: 'Llueve y está triste' },
+          { id: 'd3', emoji: '🌈😋', imageIds: ['rainbow', 'hungry'], es: 'Hace frío y ve un arcoíris' },
         ],
       },
     ],
     dialogues: [
       {
         id: 'd-wea-1',
+        imageId: 'happy',
         leoPromptEn: 'Big smile! How are you today?',
         situationEs: 'Mira qué sonrisa tan grande. ¿Cómo estás hoy?',
         answerEn: 'Happy',
@@ -879,6 +916,7 @@ export const UNITS = [
       },
       {
         id: 'd-wea-2',
+        imageId: 'rainbow',
         leoPromptEn: 'Look at all the colours in the sky! What is it?',
         situationEs: 'Sale después de llover con todos los colores:',
         answerEn: 'Rainbow',
@@ -888,6 +926,7 @@ export const UNITS = [
       },
       {
         id: 'd-wea-3',
+        imageId: 'cold',
         leoPromptEn: 'Brrr! Put on your winter coat! Is it hot or cold?',
         situationEs: '¡Brrr, qué tiritona! ¿Hace calor o frío?',
         answerEn: 'Cold',
@@ -902,10 +941,10 @@ export const UNITS = [
 export const SHOP_ITEMS = [
   {
     id: 'none',
-    name: 'Leo Natural',
-    desc: 'Con su melena dorada de explorador',
+    name: 'Natural',
+    desc: 'Aspecto clásico sin accesorios',
     cost: 0,
-    emoji: '🦁',
+    emoji: '✨',
   },
   {
     id: 'crown',

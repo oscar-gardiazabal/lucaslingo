@@ -1,4 +1,4 @@
-const CACHE_NAME = 'leo-ingles-oral-v10';
+const CACHE_NAME = 'habla-ingles-oral-v11';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,7 @@ const PRECACHE_ASSETS = [
   './js/app.js',
   './js/audio.js',
   './js/audio-manifest.js',
+  './js/card-manifest.js',
   './js/curriculum.js',
   './js/exercises.js',
   './js/mascot.js',
@@ -45,8 +46,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Cache-first para los MP3 inmutables con hash en el nombre (latencia 0ms tras primera carga)
-  if (url.pathname.includes('/assets/audio/') && url.pathname.endsWith('.mp3')) {
+  // Cache-first para audios MP3 e ilustraciones WebP de tarjetas (latencia 0ms tras primera carga)
+  const isImmutableMedia =
+    (url.pathname.includes('/assets/audio/') && url.pathname.endsWith('.mp3')) ||
+    (url.pathname.includes('/assets/cards/') && url.pathname.endsWith('.webp'));
+
+  if (isImmutableMedia) {
     event.respondWith(
       caches.match(event.request).then((cached) => {
         if (cached) return cached;

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Leo Inglés · Interfaz Minimalista con Sistema de Color Semántico Estricto
+   Habla Inglés · Interfaz Minimalista con Sistema de Color Semántico Estricto
    - Blanco neutro (#FFFFFF + borde gris): opción sin pulsar
    - Azul (#0284C7 / #E0F2FE): seleccionado o misión actual disponible
    - Verde (#16A34A / #DCFCE7 + ✓): completado / unido / correcto
@@ -375,18 +375,87 @@ h1:focus {
 
 .unit-big-emoji {
   font-size: 1.9rem;
-  background: rgba(255, 255, 255, 0.22);
-  inline-size: 46px;
-  block-size: 46px;
+  background: rgba(255, 255, 255, 0.95);
+  inline-size: 48px;
+  block-size: 48px;
   border-radius: 14px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
 }
 
 .unit-banner.is-locked-unit .unit-big-emoji {
   background: #E2E8F0;
-  filter: grayscale(0.8);
+  filter: grayscale(0.85);
+  opacity: 0.72;
+  box-shadow: none;
+}
+
+/* Ilustraciones vectoriales estilo Duolingo en WebP transparente (sin mascota) */
+.duo-card-img {
+  display: block;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 5px rgba(15, 23, 42, 0.08));
+}
+
+.duo-img-lg {
+  inline-size: 118px;
+  block-size: 118px;
+}
+
+.duo-img-md {
+  inline-size: 92px;
+  block-size: 92px;
+}
+
+.options-grid-pictures.has-six .duo-img-md {
+  inline-size: 76px;
+  block-size: 76px;
+}
+
+.duo-img-sm {
+  inline-size: 76px;
+  block-size: 76px;
+}
+
+.duo-img-xs {
+  inline-size: 46px;
+  block-size: 46px;
+}
+
+.duo-img-slot {
+  inline-size: 46px;
+  block-size: 46px;
+}
+
+.duo-img-unit {
+  inline-size: 38px;
+  block-size: 38px;
+}
+
+.duo-img-inline {
+  display: inline-block;
+  inline-size: 26px;
+  block-size: 26px;
+  vertical-align: -6px;
+  margin-inline-end: 4px;
+}
+
+.duo-img-pair-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.duo-img-pair {
+  inline-size: 60px;
+  block-size: 60px;
 }
 
 .unit-heading {
@@ -746,7 +815,58 @@ h1:focus {
   color: var(--green-800);
 }
 
-/* Armario de Leo */
+/* Mascota Independiente y Armario */
+.shop-mascots-card {
+  background: var(--bg-surface);
+  border: 2px solid var(--border-200);
+  border-radius: var(--radius-xl);
+  padding: 14px 16px;
+  margin-block-end: 14px;
+}
+
+.shop-mascots-title {
+  margin: 0 0 10px;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  color: var(--ink-700);
+}
+
+.shop-mascots-grid,
+.menu-mascots-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.menu-mascot-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 6px 2px;
+  border-radius: 14px;
+  border: 2px solid var(--locked-border);
+  border-block-end-width: 4px;
+  background: var(--bg-surface);
+  color: var(--ink-900);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.menu-mascot-btn:active {
+  transform: translateY(2px);
+  border-block-end-width: 2px;
+}
+
+.menu-mascot-btn.is-active {
+  background: var(--blue-100);
+  border-color: var(--blue-600);
+  color: var(--blue-800);
+}
+
 .shop-stage {
   background: var(--bg-surface);
   border: 2px solid var(--border-200);
@@ -1205,15 +1325,16 @@ body.in-lesson .app-main:has(.lesson-bottom-dock) {
 }
 
 .pair-btn {
-  min-block-size: 68px;
-  padding: 10px 12px;
+  position: relative;
+  min-block-size: 72px;
+  padding: 8px 10px;
   border-radius: var(--radius-md);
   border: 2.5px solid var(--locked-border);
   border-block-end-width: 5px;
   background: var(--bg-surface);
   color: var(--ink-900);
   font-family: var(--font-display);
-  font-size: 1.04rem;
+  font-size: 1rem;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -1237,12 +1358,15 @@ body.in-lesson .app-main:has(.lesson-bottom-dock) {
 }
 
 .pair-check-mark {
-  inline-size: 26px;
-  block-size: 26px;
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-end: 5px;
+  inline-size: 20px;
+  block-size: 20px;
   border-radius: 50%;
   background: var(--green-600);
   color: #FFFFFF;
-  font-size: 0.9rem;
+  font-size: 0.74rem;
   font-weight: 900;
   display: inline-flex;
   align-items: center;
@@ -1253,12 +1377,17 @@ body.in-lesson .app-main:has(.lesson-bottom-dock) {
 .pair-pic-emoji {
   font-size: 2rem;
   line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
 .pair-written-label {
   font-family: var(--font-display);
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 700;
+  line-height: 1.15;
 }
 
 /* Seleccionado: Azul */

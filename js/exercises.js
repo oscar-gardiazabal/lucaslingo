@@ -1,14 +1,14 @@
 /**
- * Generador 100% ORAL multinivel (Niveles 1 a 4) para LucasLingo Oral.
- * Todas las tarjetas visuales incluyen SIEMPRE su palabra escrita para evitar ambigüedad.
+ * Generador 100% ORAL multinivel (Niveles 1 a 4) para Habla Inglés.
+ * Todas las tarjetas visuales incluyen SIEMPRE su ilustración estilo Duolingo + palabra escrita.
  *
  * Dinámicas orales disponibles según el nivel de dificultad:
- * 1) listen-pic:          Escucha a Leo y elige la tarjeta (4 opciones en N1; 6 opciones y sin pista escrita previa en N2-N4)
+ * 1) listen-pic:          Escucha y elige la tarjeta (4 opciones en N1; 6 opciones y sin pista escrita previa en N2-N4)
  * 2) pick-sound:          Mira dibujo + palabra y elige entre 3 altavoces (N1) o 4 altavoces (N2-N4)
- * 3) echo-speak:          Escucha a Leo y repite con tu voz (palabras en N1; frases combinadas en N2-N3)
+ * 3) echo-speak:          Escucha y repite con tu voz (palabras en N1; frases combinadas en N2-N3)
  * 4) pic-speak:           Mira dibujo + palabra en español y dilo tú solo en inglés (palabras en N1-N2; frases completas en N3-N4)
- * 5) oral-dialogue:       Conversa con Leo respondiendo a su pregunta hablada
- * 6) audio-pairs:         Une sonidos en inglés con tarjetas ilustradas (4 parejas en N1; 5 en N2-N3; 6 en N4)
+ * 5) oral-dialogue:       Escucha una pregunta hablada y responde en inglés
+ * 6) audio-pairs:         Une sonidos en inglés a la izquierda con tarjetas ilustradas a la derecha
  * 7) audio-sequence:      (N3-N4) Escucha 3 palabras seguidas y toca las 3 tarjetas en el mismo orden exacto (1º, 2º, 3º)
  * 8) story-comprehension: (N3-N4) Escucha una mini-historia de 2 frases en inglés y responde a la pregunta de comprensión
  */
@@ -206,7 +206,7 @@ function makeListenPicExercise(target, pool, { optionCount = 4, showPromptEn = t
     id: `lp-${target.id}-${Math.random().toString(36).slice(2, 6)}`,
     type: 'listen-pic',
     kicker: optionCount >= 6 ? '🎧 Súper Oído Avanzado' : '🎧 Súper Oído',
-    promptTitle: 'Escucha a Leo y toca la tarjeta correcta',
+    promptTitle: 'Escucha y toca la tarjeta correcta',
     target,
     options,
     showPromptEn,
@@ -234,10 +234,10 @@ function makeEchoSpeakExercise(target, { showPhonetics = true, isPhrase = false 
   return {
     id: `ec-${target.id}-${Math.random().toString(36).slice(2, 6)}`,
     type: 'echo-speak',
-    kicker: isPhrase ? '🎙️ Repite la Frase' : '🎙️ Eco con Leo',
+    kicker: isPhrase ? '🎙️ Repite la Frase' : '🎙️ Escucha y Repite',
     promptTitle: isPhrase
-      ? 'Escucha la frase de Leo y repítela entera al micrófono'
-      : 'Escucha a Leo y repítelo fuerte al micrófono',
+      ? 'Escucha la frase y repítela entera al micrófono'
+      : 'Escucha y repítelo fuerte al micrófono',
     target,
     showPhonetics,
     acceptedEn: [target.en],
@@ -264,8 +264,8 @@ function makeOralDialogueExercise(
   return {
     id: `od-${dialogue.id}-${Math.random().toString(36).slice(2, 6)}`,
     type: 'oral-dialogue',
-    kicker: '💬 Conversa con Leo',
-    promptTitle: 'Escucha a Leo y respóndele hablando en inglés',
+    kicker: '💬 Escucha y Responde',
+    promptTitle: 'Escucha la pregunta y responde hablando en inglés',
     dialogue,
     showPromptEn,
     showPhonetics,
@@ -285,6 +285,7 @@ function makeAudioPairsExercise(itemsList) {
   const rightPictures = shuffle(
     itemsList.map((w) => ({
       id: w.id,
+      imageId: w.imageId || w.id,
       emoji: w.emoji,
       es: w.es,
       swatch: w.swatch || null,
@@ -318,7 +319,7 @@ function makeAudioSequenceExercise(sequenceObj, unitWords) {
     id: `sq-${sequenceObj.id}-${Math.random().toString(36).slice(2, 6)}`,
     type: 'audio-sequence',
     kicker: '⚡ Cadena de 3 Sonidos',
-    promptTitle: 'Escucha a Leo y toca las 3 tarjetas en el mismo orden',
+    promptTitle: 'Escucha y toca las 3 tarjetas en el mismo orden',
     sequenceEn: sequenceObj.en,
     expectedIds: targetWords.map((w) => w.id),
     targetWords,
