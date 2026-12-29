@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1F8A0C">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="LucasLingo">
+  <meta name="description" content="Aprende a escuchar y hablar inglés jugando con Leo el León. Ejercicios 100% orales para 1º de Primaria.">
+  <title>Camino Oral | LucasLingo 1º Primaria</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles/main.css">
+</head>
+<body>
+  <a href="#main-heading" class="skip-link visually-hidden">Saltar al contenido principal</a>
+
+  <!-- Cabecera principal -->
+  <header class="app-header" id="app-header">
+    <div class="header-inner">
+      <button type="button" class="brand-chip" id="open-profile-btn" aria-label="Perfil y ajustes de aprendizaje oral">
+        <span class="brand-avatar" id="header-leo-avatar" aria-hidden="true"></span>
+        <span class="brand-text">
+          <span class="brand-name">LucasLingo</span>
+          <span class="learner-greeting" id="header-learner-name">Hola, Lucas</span>
+        </span>
+      </button>
+
+      <div class="stats-strip">
+        <button
+          type="button"
+          class="pace-toggle-btn"
+          id="quick-pace-btn"
+          aria-pressed="false"
+          aria-label="Cambiar velocidad de voz de Leo entre normal y despacio"
+        >
+          <span id="quick-pace-icon" aria-hidden="true">🔊</span>
+          <span id="quick-pace-label" class="pace-text-lbl">Normal</span>
+        </button>
+
+        <div class="stat-pill stat-streak" aria-label="Racha de días seguidos">
+          <span class="stat-emoji" aria-hidden="true">🔥</span>
+          <span class="stat-value" id="stat-streak-val">1</span>
+          <span class="visually-hidden"> días de racha</span>
+        </div>
+
+        <div class="stat-pill stat-stars" aria-label="Estrellas ganadas">
+          <span class="stat-emoji" aria-hidden="true">⭐</span>
+          <span class="stat-value" id="stat-xp-val">0</span>
+          <span class="visually-hidden"> estrellas</span>
+        </div>
+
+        <div class="stat-pill stat-gems" aria-label="Gemas para el armario de Leo">
+          <span class="stat-emoji" aria-hidden="true">💎</span>
+          <span class="stat-value" id="stat-gems-val">25</span>
+          <span class="visually-hidden"> gemas</span>
+        </div>
+
+        <button
+          type="button"
+          class="stat-pill stat-hearts stat-button"
+          id="open-hearts-btn"
+          aria-label="Corazones de energía: 5 de 5. Toca para recargar o practicar"
+        >
+          <span class="stat-emoji" aria-hidden="true">❤️</span>
+          <span class="stat-value" id="stat-hearts-val">5</span>
+        </button>
+
+        <button
+          type="button"
+          class="icon-pill-btn"
+          id="open-mobile-btn"
+          aria-label="Jugar o instalar en el móvil"
+        >
+          <span aria-hidden="true">📱</span>
+        </button>
+
+        <button
+          type="button"
+          class="icon-pill-btn"
+          id="open-settings-btn"
+          aria-label="Ajustes para familia"
+        >
+          <span aria-hidden="true">⚙️</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Navegación principal -->
+  <nav class="main-nav" id="main-nav" aria-label="Principal">
+    <div class="nav-inner">
+      <button type="button" class="nav-tab is-active" data-tab="learn" aria-current="page">
+        <span class="nav-tab-icon" aria-hidden="true">🗺️</span>
+        <span class="nav-tab-text">Camino</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="words">
+        <span class="nav-tab-icon" aria-hidden="true">🎙️</span>
+        <span class="nav-tab-text">Voz</span>
+      </button>
+      <button type="button" class="nav-tab" data-tab="shop">
+        <span class="nav-tab-icon" aria-hidden="true">🦁</span>
+        <span class="nav-tab-text">Armario</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Contenido principal dinámico -->
+  <main id="main-content" class="app-main">
+    <!-- Renderizado dinámico con un único h1#main-heading activo -->
+  </main>
+
+  <footer class="app-footer" id="app-footer">
+    <p>Inglés 100% Oral para 1º de Primaria · Escucha, repite y conversa con Leo el León</p>
+  </footer>
+
+  <!-- Región viva centralizada -->
+  <div id="a11y-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Diálogo nativo: Jugar e Instalar en el Móvil (QR + PWA) -->
+  <dialog id="mobile-dialog" closedby="any" aria-labelledby="mobile-dialog-title">
+    <div class="dialog-card">
+      <button type="button" class="dialog-close-x" data-close-dialog="mobile-dialog" aria-label="Cerrar ventana móvil">✕</button>
+      <h1 id="mobile-dialog-title" class="dialog-title">📱 Jugar en el Móvil</h1>
+      <p class="dialog-text">
+        Escanea este código QR con la cámara del móvil o comparte el enlace directo para hablar con Leo desde cualquier teléfono o tablet.
+      </p>
+
+      <div class="qr-frame">
+        <img
+          src="./assets/qr-mobile.svg"
+          alt="Código QR para abrir LucasLingo Oral en el móvil"
+          width="184"
+          height="184"
+          class="qr-img"
+        >
+      </div>
+
+      <p class="mobile-url-box" id="public-mobile-url">https://oscar-gardiazabal.github.io/lucaslingo/</p>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn-3d btn-primary" id="install-pwa-btn" hidden>
+          📲 Instalar como App en este móvil
+        </button>
+        <button type="button" class="btn-3d btn-blue" id="copy-mobile-url-btn" autofocus>
+          📋 Copiar enlace para enviar al móvil
+        </button>
+      </div>
+
+      <p class="mobile-install-tip">
+        💡 <strong>Consejo de App:</strong> En iPhone pulsa <em>Compartir → Añadir a pantalla de inicio</em>; en Android pulsa <em>⋮ → Añadir a pantalla de inicio</em> para abrirla a pantalla completa.
+      </p>
+    </div>
+  </dialog>
+
+  <!-- Diálogo nativo: Confirmar salida de misión oral -->
+  <dialog id="quit-dialog" aria-labelledby="quit-dialog-title">
+    <div class="dialog-card">
+      <div class="dialog-mascot" id="quit-dialog-mascot" aria-hidden="true"></div>
+      <h1 id="quit-dialog-title" class="dialog-title">¿Hacemos una pausa?</h1>
+      <p class="dialog-text">¡Estás hablando genial en inglés! Si sales ahora, empezaremos esta misión desde el principio luego.</p>
+      <form method="dialog" class="dialog-actions">
+        <button type="submit" value="stay" class="btn-3d btn-primary" autofocus>
+          ¡Seguir hablando!
+        </button>
+        <button type="submit" value="quit" class="btn-3d btn-ghost-danger">
+          Salir al mapa
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Diálogo nativo: Energía / Corazones -->
+  <dialog id="hearts-dialog" closedby="any" aria-labelledby="hearts-dialog-title">
+    <div class="dialog-card">
+      <button type="button" class="dialog-close-x" data-close-dialog="hearts-dialog" aria-label="Cerrar ventana de energía">✕</button>
+      <div class="dialog-mascot" id="hearts-dialog-mascot" aria-hidden="true"></div>
+      <h1 id="hearts-dialog-title" class="dialog-title">Corazones de Energía</h1>
+      <div class="hearts-row-preview" id="hearts-dialog-row" aria-hidden="true"></div>
+      <p class="dialog-text">
+        Practica tu oído y tu voz sin miedo a equivocarte. ¡Recarga tus corazones con un juego oral rápido o al instante!
+      </p>
+      <div class="dialog-actions">
+        <button type="button" class="btn-3d btn-primary" id="practice-hearts-btn" autofocus>
+          🎧 Repaso Oral Rápido (+5 ❤️)
+        </button>
+        <button type="button" class="btn-3d btn-secondary" id="instant-hearts-btn">
+          ✨ Recarga mágica de Leo (5 ❤️)
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Diálogo nativo: Cofre del tesoro -->
+  <dialog id="chest-dialog" closedby="any" aria-labelledby="chest-dialog-title">
+    <div class="dialog-card dialog-celebration">
+      <button type="button" class="dialog-close-x" data-close-dialog="chest-dialog" aria-label="Cerrar cofre del tesoro">✕</button>
+      <div class="chest-burst-icon" id="chest-dialog-icon" aria-hidden="true">🎁</div>
+      <h1 id="chest-dialog-title" class="dialog-title">¡Cofre Descubierto!</h1>
+      <p class="dialog-text" id="chest-dialog-desc"></p>
+      <div class="chest-reward-badges" id="chest-dialog-badges"></div>
+      <form method="dialog" class="dialog-actions">
+        <button type="submit" value="ok" class="btn-3d btn-gold" autofocus>
+          ¡Genial, guardar premio!
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- Diálogo nativo: Ajustes para familia -->
+  <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-dialog-title">
+    <div class="dialog-card dialog-settings">
+      <button type="button" class="dialog-close-x" data-close-dialog="settings-dialog" aria-label="Cerrar ajustes">✕</button>
+      <h1 id="settings-dialog-title" class="dialog-title">Rincón para Familia</h1>
+      <p class="dialog-text">Configura la experiencia 100% oral de comprensión y pronunciación en inglés.</p>
+
+      <form id="settings-form" class="settings-form">
+        <div class="field-group">
+          <label for="learner-name-input" class="field-label">Nombre del peque</label>
+          <span id="learner-name-hint" class="field-hint">Leo lo usará para animarle cuando hable en inglés.</span>
+          <input
+            id="learner-name-input"
+            name="learnerName"
+            type="text"
+            maxlength="22"
+            autocomplete="given-name"
+            aria-describedby="learner-name-hint"
+            class="text-input"
+            required
+          >
+        </div>
+
+        <div class="toggle-list">
+          <label class="toggle-row" for="pure-oral-checkbox">
+            <span class="toggle-info">
+              <span class="toggle-title">Modo 100% Oído y Voz (sin texto escrito)</span>
+              <span class="toggle-sub">Oculta las palabras escritas para entrenar solo oído, dibujos y habla</span>
+            </span>
+            <input type="checkbox" id="pure-oral-checkbox" class="toggle-check">
+          </label>
+
+          <label class="toggle-row" for="slow-voice-checkbox">
+            <span class="toggle-info">
+              <span class="toggle-title">Voz pausada de Leo por defecto 🐢</span>
+              <span class="toggle-sub">Pronuncia cada palabra más despacio para captar cada sonido</span>
+            </span>
+            <input type="checkbox" id="slow-voice-checkbox" class="toggle-check">
+          </label>
+
+          <label class="toggle-row" for="sound-fx-checkbox">
+            <span class="toggle-info">
+              <span class="toggle-title">Efectos musicales de acierto</span>
+              <span class="toggle-sub">Campanitas suaves y fanfarrias al completar</span>
+            </span>
+            <input type="checkbox" id="sound-fx-checkbox" class="toggle-check">
+          </label>
+        </div>
+
+        <div class="field-group">
+          <label for="voice-select" class="field-label">Voz de inglés del dispositivo</label>
+          <div class="voice-picker-row">
+            <select id="voice-select" class="select-input">
+              <option value="">Automática (mejor voz disponible)</option>
+            </select>
+            <button type="button" class="btn-3d btn-secondary btn-sm" id="test-voice-btn">
+              🔊 Probar
+            </button>
+          </div>
+        </div>
+
+        <div class="settings-footer-actions">
+          <button type="submit" class="btn-3d btn-primary">
+            Guardar cambios
+          </button>
+          <button type="button" class="btn-link-danger" id="reset-progress-btn">
+            Reiniciar progreso desde cero
+          </button>
+        </div>
+
+        <p id="reset-confirm-zone" class="reset-confirm-zone" hidden>
+          <span>¿Borrar estrellas, pegatinas y misiones completadas?</span>
+          <span class="reset-confirm-btns">
+            <button type="button" class="btn-3d btn-secondary btn-sm" id="cancel-reset-btn">Cancelar</button>
+            <button type="button" class="btn-3d btn-danger btn-sm" id="confirm-reset-btn">Sí, reiniciar</button>
+          </span>
+        </p>
+      </form>
+    </div>
+  </dialog>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

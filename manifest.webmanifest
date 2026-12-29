@@ -1,0 +1,32 @@
+{
+  "name": "LucasLingo Oral · Inglés 1º Primaria",
+  "short_name": "LucasLingo",
+  "description": "Aprende a escuchar y hablar inglés jugando con Leo el León · 1º de Primaria",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2F8FF",
+  "theme_color": "#1F8A0C",
+  "lang": "es",
+  "icons": [
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
