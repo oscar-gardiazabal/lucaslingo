@@ -1439,7 +1439,6 @@ function evaluateCurrentStep() {
     st.feedbackDetail = detailHTML;
     if (!st.isRetry) activeSession.firstTryCorrect += 1;
     playCorrect();
-    if (ex.type !== 'story-comprehension') speakWord(spokenEn, false);
     announce('¡Muy bien!');
   } else {
     st.status = 'encourage';
@@ -1452,7 +1451,11 @@ function evaluateCurrentStep() {
     }
     activeSession.queue.push({ ...ex, isRetry: true });
     playEncourage();
-    speakWord(spokenEn, true);
+    window.setTimeout(() => {
+      if (activeSession && activeSession.stepState === st) {
+        speakWord(spokenEn, true);
+      }
+    }, 420);
     announce('Escucha cómo suena.');
   }
 
@@ -2232,7 +2235,6 @@ function checkMatchAttempt(ex, st) {
   const meaningId = st.selectedMeaningId;
 
   if (audioId === meaningId) {
-    playMatch();
     st.matchedIds.push(audioId);
     activeSession.practicedWordIds.add(audioId);
     st.selectedAudioId = null;
@@ -2243,8 +2245,10 @@ function checkMatchAttempt(ex, st) {
       st.feedbackTitle = '¡Perfecto!';
       st.feedbackDetail = 'Todos los audios unidos con su significado';
       activeSession.firstTryCorrect += 1;
-      playCelebration();
+      playCorrect();
       announce('¡Todos los audios unidos!');
+    } else {
+      playMatch();
     }
     renderActiveExercise();
     if (st.status === 'correct') {

@@ -16,14 +16,38 @@ let activeSpeakStateListener = null;
 let lastRecordedAudioUrl = null;
 let mobileAudioUnlocked = false;
 
-// Instancia persistente única de HTMLAudioElement para mantener la bendición táctil en iOS Safari
+// Instancia persistente única de HTMLAudioElement para voz (mantiene bendición táctil en iOS Safari)
 const sharedVoiceAudio = typeof Audio !== 'undefined' ? new Audio() : null;
 if (sharedVoiceAudio) {
   sharedVoiceAudio.preload = 'auto';
   sharedVoiceAudio.playsInline = true;
 }
 
+// Instancia persistente de HTMLAudioElement para efectos musicales tipo Duolingo (suena en iOS incluso con pestaña de silencio)
+const SFX_URLS = {
+  correct: './assets/audio/sfx-correct.mp3',
+  match: './assets/audio/sfx-match.mp3',
+  encourage: './assets/audio/sfx-encourage.mp3',
+  celebration: './assets/audio/sfx-celebration.mp3',
+};
+
+const sharedSfxAudio = typeof Audio !== 'undefined' ? new Audio() : null;
+if (sharedSfxAudio) {
+  sharedSfxAudio.preload = 'auto';
+  sharedSfxAudio.playsInline = true;
+}
+
 const preloadedUrls = new Set();
+
+function preloadSfxAssets() {
+  for (const url of Object.values(SFX_URLS)) {
+    if (!preloadedUrls.has(url)) {
+      preloadedUrls.add(url);
+      fetch(url).catch(() => {});
+    }
+  }
+}
+preloadSfxAssets();
 
 function normalizeManifestLookupKey(text) {
   return String(text || '')
@@ -74,6 +98,23 @@ export function setupMobileAudioUnlock() {
         src.buffer = buf;
         src.connect(ctx.destination);
         src.start(0);
+      }
+      // Bendecir sharedSfxAudio en el primer gesto táctil para iOS/Android
+      if (sharedSfxAudio && sharedSfxAudio.paused && !sharedSfxAudio.src) {
+        sharedSfxAudio.muted = true;
+        sharedSfxAudio.src = SFX_URLS.correct;
+        const ps = sharedSfxAudio.play();
+        if (ps && typeof ps.then === 'function') {
+          ps.then(() => {
+            sharedSfxAudio.pause();
+            sharedSfxAudio.currentTime = 0;
+            sharedSfxAudio.muted = false;
+          }).catch(() => {
+            sharedSfxAudio.muted = false;
+          });
+        } else {
+          sharedSfxAudio.muted = false;
+        }
       }
       // Bendecir sharedVoiceAudio en el primer gesto si aún no está reproduciendo nada
       if (sharedVoiceAudio && sharedVoiceAudio.paused && !sharedVoiceAudio.src) {
@@ -130,53 +171,104 @@ export function stopActiveSpeech() {
   if (activeSpeakStateListener) activeSpeakStateListener(false);
 }
 
-function playTone(freq, startOffset, duration, type = 'sine', peakGain = 0.14) {
+function playMalletNoteWebAudio(freq, startOffset, decay = 0.18, peakGain = 0.24, withChord = false) {
   const ctx = getAudioContext();
   if (!ctx) return;
   const now = ctx.currentTime + startOffset;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
 
-  gain.gain.setValueAtTime(0.001, now);
-  gain.gain.exponentialRampToValueAtTime(peakGain, now + 0.018);
-  gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+  const partials = [
+    { mult: 1.0, gain: 1.0, dec: decay, type: 'sine' },
+    { mult: 2.0, gain: 0.32, dec: decay * 0.58, type: 'sine' },
+  ];
+  if (withChord) {
+    partials.push({ mult: 1.1892, gain: 0.24, dec: decay * 0.82, type: 'sine' });
+    partials.push({ mult: 3.0, gain: 0.11, dec: 0.05, type: 'sine' });
+  }
 
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + duration + 0.02);
+  for (const p of partials) {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = p.type;
+    osc.frequency.setValueAtTime(freq * p.mult, now);
+
+    const amp = peakGain * p.gain;
+    gain.gain.setValueAtTime(0.0008, now);
+    gain.gain.linearRampToValueAtTime(amp, now + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0008, now + p.dec * 3.4);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + p.dec * 3.5);
+  }
+}
+
+function playSfxClip(url, volume, webAudioFallback) {
+  if (!soundEnabled) return;
+  if (sharedSfxAudio) {
+    try {
+      sharedSfxAudio.pause();
+      sharedSfxAudio.muted = false;
+      sharedSfxAudio.volume = volume;
+      if (!sharedSfxAudio.src || !sharedSfxAudio.src.endsWith(url.replace('./', '/'))) {
+        sharedSfxAudio.src = url;
+      }
+      sharedSfxAudio.currentTime = 0;
+      const p = sharedSfxAudio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          if (webAudioFallback) webAudioFallback();
+        });
+      }
+      return;
+    } catch {}
+  }
+  if (webAudioFallback) webAudioFallback();
 }
 
 export function playTap() {
-  playTone(520, 0, 0.07, 'triangle', 0.11);
+  playMalletNoteWebAudio(520, 0, 0.03, 0.09, false);
 }
 
 export function playMicStart() {
-  playTone(440, 0, 0.07, 'sine', 0.1);
-  playTone(660, 0.06, 0.09, 'sine', 0.11);
+  playMalletNoteWebAudio(440, 0, 0.04, 0.11, false);
+  playMalletNoteWebAudio(660, 0.06, 0.06, 0.12, false);
 }
 
 export function playMatch() {
-  playTone(659.25, 0, 0.1, 'triangle', 0.12);
-  playTone(880, 0.07, 0.16, 'sine', 0.13);
+  stopActiveSpeech();
+  playSfxClip(SFX_URLS.match, 0.85, () => {
+    playMalletNoteWebAudio(659.25, 0, 0.06, 0.2, false);
+    playMalletNoteWebAudio(880.0, 0.06, 0.1, 0.24, false);
+  });
 }
 
+/**
+ * Sonido de acierto estilo Duolingo ("ba-DING!"): tercera mayor ascendente F#5 -> A#5 con brillo armónico.
+ */
 export function playCorrect() {
-  playTone(587.33, 0, 0.12, 'triangle', 0.15);
-  playTone(880, 0.1, 0.24, 'triangle', 0.17);
+  stopActiveSpeech();
+  playSfxClip(SFX_URLS.correct, 0.96, () => {
+    playMalletNoteWebAudio(739.99, 0, 0.095, 0.26, false);
+    playMalletNoteWebAudio(932.33, 0.105, 0.22, 0.34, true);
+  });
 }
 
 export function playEncourage() {
-  playTone(349.23, 0, 0.14, 'sine', 0.11);
-  playTone(311.13, 0.12, 0.2, 'sine', 0.1);
+  stopActiveSpeech();
+  playSfxClip(SFX_URLS.encourage, 0.68, () => {
+    playMalletNoteWebAudio(329.63, 0, 0.1, 0.16, false);
+    playMalletNoteWebAudio(277.18, 0.115, 0.15, 0.15, false);
+  });
 }
 
 export function playCelebration() {
-  const notes = [523.25, 659.25, 783.99, 1046.5];
-  notes.forEach((note, idx) => {
-    playTone(note, idx * 0.09, 0.28, 'triangle', 0.16);
+  stopActiveSpeech();
+  playSfxClip(SFX_URLS.celebration, 0.96, () => {
+    const notes = [739.99, 932.33, 1108.73, 1479.98];
+    notes.forEach((note, idx) => {
+      playMalletNoteWebAudio(note, idx * 0.096, idx === 3 ? 0.32 : 0.14, 0.28, idx === 3);
+    });
   });
 }
 

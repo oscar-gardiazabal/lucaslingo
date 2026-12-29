@@ -1,4 +1,4 @@
-const CACHE_NAME = 'leo-ingles-oral-v8';
+const CACHE_NAME = 'leo-ingles-oral-v9';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,10 @@ const PRECACHE_ASSETS = [
   './assets/icon-192.png',
   './assets/icon-512.png',
   './assets/qr-mobile.svg',
+  './assets/audio/sfx-correct.mp3',
+  './assets/audio/sfx-match.mp3',
+  './assets/audio/sfx-encourage.mp3',
+  './assets/audio/sfx-celebration.mp3',
 ];
 
 self.addEventListener('install', (event) => {
