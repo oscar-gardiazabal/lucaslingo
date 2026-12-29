@@ -81,7 +81,8 @@ body.uppercase-mode .sequence-slot-label {
   letter-spacing: 0.03em;
 }
 
-.visually-hidden:where(:not(:focus-within, :active)) {
+.visually-hidden,
+.skip-link:not(:focus-visible, :active) {
   position: absolute !important;
   clip-path: inset(50%) !important;
   overflow: hidden !important;
@@ -767,10 +768,14 @@ body.in-lesson .app-header {
 
 body.in-lesson .app-main {
   max-inline-size: 680px;
-  padding: 10px 14px 115px;
+  padding: 10px 14px 20px;
   display: flex;
   flex-direction: column;
   min-block-size: 100dvh;
+}
+
+body.in-lesson .app-main:has(.lesson-bottom-dock) {
+  padding-block-end: 112px;
 }
 
 .lesson-topbar {
