@@ -1,6 +1,6 @@
 /**
- * Controlador principal de LucasLingo Oral · Inglés 100% Oral Multinivel (Niveles 1 a 4).
- * Todas las ilustraciones van siempre acompañadas de su palabra escrita clara.
+ * Controlador principal de LucasLingo · Interfaz Minimalista con Menú Unificado (☰ y ⋯).
+ * Las pantallas principales solo muestran lo esencial para jugar; todo lo extra se abre desde el menú.
  */
 
 import {
@@ -8,7 +8,6 @@ import {
   SHOP_ITEMS,
   LESSON_META,
   DIFFICULTY_LEVELS,
-  getAllWords,
 } from './curriculum.js';
 import { renderLeoSVG } from './mascot.js';
 import {
@@ -36,7 +35,6 @@ import {
 import { buildLessonExercises, buildHeartPracticeExercises } from './exercises.js';
 
 const STORAGE_KEY = 'lucaslingo_oral_primaria_v1';
-const DAILY_GOAL_XP = 30;
 const PUBLIC_MOBILE_URL = 'https://oscar-gardiazabal.github.io/lucaslingo/';
 let deferredInstallPrompt = null;
 
@@ -50,7 +48,7 @@ function getTodayISO() {
 function createDefaultState() {
   return {
     learnerName: 'Lucas',
-    difficultyLevel: 1, // 1: Explorador | 2: Aventurero | 3: Campeón | 4: Maestro
+    difficultyLevel: 1,
     xp: 0,
     dailyXp: 0,
     lastPlayDate: '',
@@ -74,7 +72,7 @@ function createDefaultState() {
 }
 
 let state = loadState();
-let currentTab = 'learn';
+let currentTab = 'learn'; // 'learn' | 'words' | 'shop'
 let wordsUnitFilter = 'all';
 let activeSession = null;
 let activeSpeechRecognizer = null;
@@ -114,9 +112,7 @@ function getLevelMeta(levelNum = state.difficultyLevel) {
 }
 
 function isLessonDone(unitId, lessonIdx, levelNum = state.difficultyLevel) {
-  const lvKey = `${unitId}-${lessonIdx}-lv${levelNum}`;
-  if (state.completedLessons[lvKey]) return true;
-  // Compatibilidad con misiones completadas antes de activar multinivel (cuentan en Nivel 1)
+  if (state.completedLessons[`${unitId}-${lessonIdx}-lv${levelNum}`]) return true;
   if (levelNum === 1 && state.completedLessons[`${unitId}-${lessonIdx}`]) return true;
   return false;
 }
@@ -159,59 +155,28 @@ function applyGlobalSettingsToDOM() {
   document.body.classList.toggle('uppercase-mode', Boolean(state.settings.uppercase));
   setSoundEnabled(state.settings.soundFx);
   setPreferredVoiceURI(state.settings.voiceURI);
-
-  const paceBtn = document.getElementById('quick-pace-btn');
-  const paceIcon = document.getElementById('quick-pace-icon');
-  const paceLabel = document.getElementById('quick-pace-label');
-  if (paceBtn && paceIcon && paceLabel) {
-    const isSlow = Boolean(state.settings.slowDefault);
-    paceBtn.setAttribute('aria-pressed', String(isSlow));
-    paceIcon.textContent = isSlow ? '🐢' : '🔊';
-    paceLabel.textContent = isSlow ? 'Despacio' : 'Normal';
-  }
 }
 
 function syncHeader() {
+  const lvMeta = getLevelMeta(state.difficultyLevel);
+
   const avatarEl = document.getElementById('header-leo-avatar');
   if (avatarEl) {
     avatarEl.innerHTML = renderLeoSVG({
       mood: 'happy',
       accessory: state.equippedAccessory,
-      size: 40,
+      size: 36,
       decorative: true,
     });
   }
-  const nameEl = document.getElementById('header-learner-name');
-  if (nameEl) {
-    nameEl.textContent = `Hola, ${state.learnerName}`;
-  }
-
-  document.getElementById('stat-streak-val').textContent = String(state.streak);
+  document.getElementById('header-learner-name').textContent = state.learnerName;
+  document.getElementById('header-level-icon').textContent = lvMeta.icon;
+  document.getElementById('header-level-label').textContent = lvMeta.shortLabel;
   document.getElementById('stat-xp-val').textContent = String(state.xp);
-  document.getElementById('stat-gems-val').textContent = String(state.gems);
-  document.getElementById('stat-hearts-val').textContent = String(state.hearts);
-
-  const heartsBtn = document.getElementById('open-hearts-btn');
-  if (heartsBtn) {
-    heartsBtn.setAttribute(
-      'aria-label',
-      `Corazones de energía: ${state.hearts} de 5. Toca para recargar o practicar`
-    );
-  }
-
-  document.querySelectorAll('.nav-tab').forEach((btn) => {
-    const active = btn.dataset.tab === currentTab;
-    btn.classList.toggle('is-active', active);
-    if (active) {
-      btn.setAttribute('aria-current', 'page');
-    } else {
-      btn.removeAttribute('aria-current');
-    }
-  });
 }
 
 function navigateWithTransition(pageTitle, renderCallback) {
-  document.title = `${pageTitle} | LucasLingo Oral`;
+  document.title = `${pageTitle} | LucasLingo`;
   const focusMainHeading = () => {
     const heading = document.getElementById('main-heading');
     if (heading) heading.focus({ preventScroll: false });
@@ -232,7 +197,127 @@ function navigateWithTransition(pageTitle, renderCallback) {
 }
 
 /* ==========================================================================
-   Vista 1: Camino Oral con Selector de 4 Niveles de Dificultad
+   Menú Principal Unificado (☰) y Opciones de Ejercicio (⋯)
+   ========================================================================== */
+
+function openUnifiedMenu() {
+  const dlg = document.getElementById('menu-dialog');
+  document.getElementById('menu-streak-val').textContent = String(state.streak);
+  document.getElementById('menu-xp-val').textContent = String(state.xp);
+  document.getElementById('menu-gems-val').textContent = String(state.gems);
+  document.getElementById('menu-hearts-val').textContent = String(state.hearts);
+
+  const isSlow = Boolean(state.settings.slowDefault);
+  const paceBtn = document.getElementById('menu-pace-btn');
+  paceBtn.setAttribute('aria-pressed', String(isSlow));
+  document.getElementById('menu-pace-icon').textContent = isSlow ? '🐢' : '🔊';
+  document.getElementById('menu-pace-label').textContent = isSlow
+    ? 'Voz: Despacio'
+    : 'Voz: Normal';
+
+  const lvGrid = document.getElementById('menu-levels-grid');
+  lvGrid.innerHTML = DIFFICULTY_LEVELS.map((d) => {
+    const active = d.id === state.difficultyLevel;
+    return `
+      <button
+        type="button"
+        class="menu-level-btn ${active ? 'is-active' : ''}"
+        style="--lv-color:${d.color}; --lv-soft:${d.soft};"
+        data-menu-level="${d.id}"
+        aria-pressed="${active}"
+      >
+        <span class="menu-lv-icon" aria-hidden="true">${d.icon}</span>
+        <span class="menu-lv-text">
+          <span class="menu-lv-num">${escapeHTML(d.shortLabel)}</span>
+          <span class="menu-lv-name">${escapeHTML(d.name)}</span>
+        </span>
+      </button>
+    `;
+  }).join('');
+
+  document.querySelectorAll('[data-menu-nav]').forEach((btn) => {
+    btn.classList.toggle('is-current', btn.dataset.menuNav === currentTab);
+  });
+
+  dlg.showModal();
+}
+
+function openLessonToolsDialog() {
+  if (!activeSession) return;
+  const ex = activeSession.queue[activeSession.currentIndex];
+  const st = activeSession.stepState;
+  const lvMeta = getLevelMeta(activeSession.difficultyLevel);
+
+  const audioText =
+    ex.target?.en || ex.sequenceEn || ex.storyEn || ex.dialogue?.leoPromptEn || '';
+  const hintAnswer = ex.target?.en || ex.dialogue?.answerEn || '';
+  const canRecordSelf =
+    isVoicePlaybackRecorderSupported() &&
+    (ex.type === 'echo-speak' || ex.type === 'pic-speak' || ex.type === 'oral-dialogue');
+
+  const actions = [];
+
+  if (audioText) {
+    actions.push(`
+      <button type="button" class="btn-3d btn-blue btn-sm" data-tool-slow="${escapeHTML(audioText)}">
+        🐢 Escuchar muy despacio
+      </button>
+    `);
+  }
+
+  if (
+    hintAnswer &&
+    (ex.type === 'pic-speak' || ex.type === 'oral-dialogue') &&
+    st.status === 'answering'
+  ) {
+    actions.push(`
+      <button type="button" class="btn-3d btn-gold btn-sm" data-tool-hint="${escapeHTML(hintAnswer)}">
+        👂 Ver y oír pista de Leo
+      </button>
+    `);
+  }
+
+  if (
+    ex.type === 'story-comprehension' &&
+    ex.allowTranscriptHint !== false &&
+    !st.storyTranscriptShown
+  ) {
+    actions.push(`
+      <button type="button" class="btn-3d btn-secondary btn-sm" id="tool-show-story-btn">
+        📖 Mostrar texto de la historia
+      </button>
+    `);
+  }
+
+  if (canRecordSelf && st.status === 'answering') {
+    actions.push(`
+      <button type="button" class="btn-3d btn-secondary btn-sm" id="tool-record-self-btn">
+        🎤 Grabar mi voz (2 s)
+      </button>
+    `);
+  }
+
+  if (st.hasSelfRecording || getLastRecordedAudioUrl()) {
+    actions.push(`
+      <button type="button" class="btn-3d btn-secondary btn-sm" id="tool-play-self-btn">
+        🔁 Oír mi grabación
+      </button>
+    `);
+  }
+
+  actions.push(`
+    <div class="menu-stats-bar" style="margin:4px 0 0;">
+      <span>${lvMeta.icon} ${escapeHTML(lvMeta.shortLabel)} (${escapeHTML(lvMeta.name)})</span>
+      <span>❤️ ${state.hearts}/5</span>
+    </div>
+  `);
+
+  document.getElementById('lesson-tools-body').innerHTML = actions.join('');
+  document.getElementById('lesson-tools-dialog').showModal();
+}
+
+/* ==========================================================================
+   Vista 1: Mapa Limpio (Directo a las Unidades y Botones de Juego)
    ========================================================================== */
 
 function findNextRecommendedStep(levelNum) {
@@ -257,37 +342,8 @@ function renderLearnView() {
   const lv = state.difficultyLevel;
   const lvMeta = getLevelMeta(lv);
   const nextRec = findNextRecommendedStep(lv);
-
-  let completedInLevel = 0;
-  for (const u of UNITS) {
-    for (let i = 0; i < LESSON_META.length; i++) {
-      if (isLessonDone(u.id, i, lv)) completedInLevel++;
-    }
-  }
-  const totalInLevel = UNITS.length * LESSON_META.length;
-  const dailyPct = Math.min(DAILY_GOAL_XP, state.dailyXp);
-
-  const difficultyButtonsHTML = DIFFICULTY_LEVELS.map((d) => {
-    const active = d.id === lv;
-    return `
-      <button
-        type="button"
-        class="difficulty-btn ${active ? 'is-active' : ''}"
-        style="--lv-color:${d.color}; --lv-lip:${d.lip}; --lv-soft:${d.soft};"
-        data-select-difficulty="${d.id}"
-        aria-pressed="${active}"
-      >
-        <span class="diff-top-line">
-          <span aria-hidden="true">${d.icon}</span>
-          <span>${escapeHTML(d.shortLabel)}</span>
-        </span>
-        <span class="diff-name">${escapeHTML(d.name)}</span>
-        <span class="diff-tagline">${escapeHTML(d.tagline)}</span>
-      </button>
-    `;
-  }).join('');
-
   const offsets = ['', 'offset-right', '', 'offset-left'];
+  const shortStepNames = ['Escucha', 'Habla', 'Conversa', 'Jefe'];
 
   const unitsHTML = UNITS.map((unit) => {
     const unitDoneLessons = LESSON_META.filter((m) =>
@@ -303,30 +359,27 @@ function renderLearnView() {
 
       return `
         <div class="path-step-wrap ${offsets[idx % offsets.length]}">
-          ${isNext ? `<div class="next-badge-callout" aria-hidden="true">¡JUGAR ${escapeHTML(lvMeta.shortLabel.toUpperCase())}! 🎙️👇</div>` : ''}
+          ${isNext ? `<div class="next-badge-callout" aria-hidden="true">¡JUGAR! 👇</div>` : ''}
           <button
             type="button"
             class="path-node-btn ${isDone ? 'is-completed' : ''}"
             style="--node-bg: ${unit.theme.primary}; --node-lip: ${unit.theme.lip};"
             data-start-unit="${unit.id}"
             data-start-lesson="${idx}"
-            aria-label="Unidad ${unit.number} ${escapeHTML(unit.title)} (${escapeHTML(
-        lvMeta.shortLabel
-      )} ${escapeHTML(lvMeta.name)}), ${meta.badge}: ${escapeHTML(meta.title)}${
+            aria-label="${escapeHTML(unit.title)}, ${escapeHTML(meta.title)}${
         isDone ? ' (Completada)' : ''
       }"
           >
             <span class="node-icon-halo" aria-hidden="true">${isDone ? '⭐' : meta.icon}</span>
-            <span class="node-crown-badge" aria-hidden="true">${idx + 1}/${LESSON_META.length}</span>
           </button>
-          <span class="path-node-caption">${escapeHTML(meta.title)}</span>
+          <span class="path-node-caption">${shortStepNames[idx] || escapeHTML(meta.title)}</span>
         </div>
       `;
     }).join('');
 
     const chestCallout =
       nextRec.chest && nextRec.unitId === unit.id
-        ? `<div class="next-badge-callout" aria-hidden="true">¡ABRE TU COFRE! 🎁</div>`
+        ? `<div class="next-badge-callout" aria-hidden="true">¡PREMIO! 🎁</div>`
         : '';
 
     const chestStateClass = chestOpened
@@ -343,21 +396,11 @@ function renderLearnView() {
           class="path-node-btn is-chest ${chestStateClass}"
           style="--node-bg: #D97706; --node-lip: #92400E;"
           data-chest-unit="${unit.id}"
-          aria-label="Cofre de ${escapeHTML(unit.title)} en ${escapeHTML(lvMeta.shortLabel)}: ${
-            chestOpened
-              ? 'Ya abierto'
-              : chestReady
-              ? 'Listo para abrir'
-              : `Completa los ${LESSON_META.length} pasos para abrirlo`
-          }"
+          aria-label="Cofre de ${escapeHTML(unit.title)}"
         >
           <span aria-hidden="true">${chestOpened ? '🏅' : chestReady ? '🎁' : '🔒'}</span>
         </button>
-        <span class="path-node-caption">${
-          chestOpened
-            ? `Premio ${escapeHTML(lvMeta.shortLabel)}: ${escapeHTML(unit.sticker.name)}`
-            : `Cofre ${escapeHTML(lvMeta.shortLabel)}`
-        }</span>
+        <span class="path-node-caption">Cofre</span>
       </div>
     `;
 
@@ -366,23 +409,9 @@ function renderLearnView() {
         <div class="unit-banner" style="background: ${unit.theme.banner};">
           <div class="unit-banner-info">
             <span class="unit-big-emoji" aria-hidden="true">${unit.icon}</span>
-            <div>
-              <div class="unit-kicker">Unidad ${unit.number} · ${lvMeta.icon} ${escapeHTML(
-      lvMeta.shortLabel
-    )} ${escapeHTML(lvMeta.name)}</div>
-              <h2 class="unit-heading">${escapeHTML(unit.title)}</h2>
-              <p class="unit-sub">${escapeHTML(unit.subtitle)} · ${unitDoneLessons}/${
-      LESSON_META.length
-    } misiones</p>
-            </div>
+            <h2 class="unit-heading">${unit.number}. ${escapeHTML(unit.title)}</h2>
           </div>
-          <button
-            type="button"
-            class="unit-guide-btn"
-            data-jump-words="${unit.id}"
-          >
-            🎙️ Palabras y frases (${unit.words.length + (unit.phrases?.length || 0)})
-          </button>
+          <span class="unit-progress-pill">${unitDoneLessons}/${LESSON_META.length} ⭐</span>
         </div>
         <div class="winding-path">
           ${lessonsNodesHTML}
@@ -393,51 +422,9 @@ function renderLearnView() {
   }).join('');
 
   main.innerHTML = `
-    <div class="hero-welcome-card">
-      <div class="hero-welcome-left">
-        <div class="hero-mascot-box" aria-hidden="true">
-          ${renderLeoSVG({ mood: 'excited', accessory: state.equippedAccessory, size: 76 })}
-        </div>
-        <div>
-          <h1 id="main-heading" class="hero-title" tabindex="-1">
-            ¡Escucha y habla en inglés, ${escapeHTML(state.learnerName)}!
-          </h1>
-          <p class="hero-subtitle">
-            Estás en <strong>${lvMeta.icon} ${escapeHTML(lvMeta.shortLabel)}: ${escapeHTML(
-    lvMeta.name
-  )}</strong> · ${completedInLevel} de ${totalInLevel} misiones completadas en este nivel
-          </p>
-        </div>
-      </div>
-
-      <div class="daily-goal-box">
-        <div class="daily-goal-label">
-          <span>🎯 Meta oral de hoy</span>
-          <span>${dailyPct} / ${DAILY_GOAL_XP} ⭐</span>
-        </div>
-        <progress
-          class="duo-progress"
-          value="${dailyPct}"
-          max="${DAILY_GOAL_XP}"
-          aria-label="Progreso de estrellas de hoy"
-        ></progress>
-      </div>
-    </div>
-
-    <section class="difficulty-panel" aria-labelledby="diff-panel-heading">
-      <div class="difficulty-panel-head">
-        <h2 id="diff-panel-heading" class="difficulty-panel-title">
-          🎚️ Elige tu Nivel de Dificultad Oral
-        </h2>
-        <span class="difficulty-reward-pill">
-          Premio por misión: ⭐ +${lvMeta.xpReward} · 💎 +${lvMeta.gemsReward}
-        </span>
-      </div>
-      <div class="difficulty-grid" role="group" aria-label="Niveles de dificultad">
-        ${difficultyButtonsHTML}
-      </div>
-    </section>
-
+    <h1 id="main-heading" class="visually-hidden" tabindex="-1">
+      Mapa de misiones (${escapeHTML(lvMeta.shortLabel)} ${escapeHTML(lvMeta.name)})
+    </h1>
     <div class="units-stack">
       ${unitsHTML}
     </div>
@@ -445,23 +432,13 @@ function renderLearnView() {
 }
 
 /* ==========================================================================
-   Vista 2: Estudio de Voz (Palabras + Frases de Nivel Avanzado) y Pegatinas
+   Vista 2: Tarjetas de Voz y Pegatinas (desde ☰ Menú)
    ========================================================================== */
 
 function getAllWordsAndPhrases() {
   return UNITS.flatMap((unit) => [
-    ...unit.words.map((w) => ({
-      ...w,
-      isPhrase: false,
-      unitId: unit.id,
-      unitNumber: unit.number,
-    })),
-    ...(unit.phrases || []).map((p) => ({
-      ...p,
-      isPhrase: true,
-      unitId: unit.id,
-      unitNumber: unit.number,
-    })),
+    ...unit.words.map((w) => ({ ...w, unitId: unit.id })),
+    ...(unit.phrases || []).map((p) => ({ ...p, unitId: unit.id })),
   ]);
 }
 
@@ -482,14 +459,13 @@ function renderWordsView() {
       <div class="sticker-slot ${unlocked ? 'is-unlocked' : ''}">
         <span class="sticker-emoji" aria-hidden="true">${unit.sticker.emoji}</span>
         <span class="sticker-name">${escapeHTML(unit.sticker.name)}</span>
-        <span class="sticker-sub">Unidad ${unit.number}</span>
       </div>
     `;
   }).join('');
 
   const filterButtonsHTML = [
-    { id: 'all', label: `Todas (${allItems.length})` },
-    ...UNITS.map((u) => ({ id: u.id, label: `${u.icon} U${u.number}: ${u.title}` })),
+    { id: 'all', label: 'Todas' },
+    ...UNITS.map((u) => ({ id: u.id, label: `${u.icon} ${u.title}` })),
   ]
     .map(
       (f) => `
@@ -520,19 +496,13 @@ function renderWordsView() {
 
       return `
         <article class="vocab-card ${spoken ? 'is-spoken' : ''}">
-          ${
-            spoken
-              ? `<span class="spoken-star-badge">🌟 ¡Dicho!</span>`
-              : word.isPhrase
-              ? `<span class="spoken-star-badge" style="background:#E0F2FE;border-color:#38BDF8;color:#0369A1;">⭐ Frase N2+</span>`
-              : ''
-          }
+          ${spoken ? `<span class="spoken-star-badge" aria-label="Pronunciada">🌟</span>` : ''}
           <div class="vocab-visual" aria-hidden="true">
             <span>${word.emoji}</span>
             ${swatchHTML}
           </div>
           <div class="word-en-title" lang="en">${escapeHTML(word.en)}</div>
-          <div class="word-phonetic">Suena: /${escapeHTML(word.phonetic)}/</div>
+          <div class="word-phonetic">/${escapeHTML(word.phonetic)}/</div>
           <div class="word-es">${escapeHTML(word.es)}</div>
           <div class="vocab-audio-btns">
             <button
@@ -540,9 +510,9 @@ function renderWordsView() {
               class="mini-audio-btn"
               data-speak-word="${escapeHTML(word.en)}"
               data-speak-slow="false"
-              aria-label="Escuchar ${escapeHTML(word.en)} en inglés"
+              aria-label="Escuchar ${escapeHTML(word.en)}"
             >
-              🔊 Oír
+              🔊
             </button>
             <button
               type="button"
@@ -561,9 +531,9 @@ function renderWordsView() {
                     class="mini-audio-btn mini-mic-btn ${isListeningThis ? 'is-listening' : ''}"
                     data-studio-mic="${word.id}"
                     data-studio-en="${escapeHTML(word.en)}"
-                    aria-label="Practicar pronunciación de ${escapeHTML(word.en)}"
+                    aria-label="Decir ${escapeHTML(word.en)}"
                   >
-                    ${isListeningThis ? '🎙️ Te escucho...' : '🎙️ Decirlo'}
+                    ${isListeningThis ? '🎙️...' : '🎙️'}
                   </button>
                 `
                 : ''
@@ -571,7 +541,7 @@ function renderWordsView() {
           </div>
           ${
             feedbackMsg
-              ? `<div class="word-en-sub" style="color: var(--green-700);">${escapeHTML(
+              ? `<div style="font-size:0.8rem;font-weight:800;color:var(--green-700);">${escapeHTML(
                   feedbackMsg
                 )}</div>`
               : ''
@@ -582,40 +552,29 @@ function renderWordsView() {
     .join('');
 
   main.innerHTML = `
-    <div class="section-header-block">
-      <h1 id="main-heading" class="section-main-title" tabindex="-1">
-        Estudio de Voz y Álbum de Pegatinas
-      </h1>
-      <p class="section-lead">
-        Practica palabras y frases combinadas: escucha a Leo (🔊 / 🐢) y pulsa 🎙️ para pronunciarlas tú.
-      </p>
+    <div class="subview-topbar">
+      <h1 id="main-heading" class="subview-title" tabindex="-1">🎙️ Tarjetas y Pegatinas</h1>
+      <button type="button" class="btn-3d btn-secondary btn-sm" data-back-map="true">
+        ← Mapa
+      </button>
     </div>
 
     <section class="stickers-showcase" aria-labelledby="stickers-heading">
       <h2 id="stickers-heading" class="stickers-title">
-        🏅 Mi Álbum de Pegatinas (${state.unlockedStickers.length} de ${UNITS.length})
+        🏅 Pegatinas (${state.unlockedStickers.length}/${UNITS.length})
       </h2>
-      <div class="stickers-grid">
-        ${stickersHTML}
-      </div>
+      <div class="stickers-grid">${stickersHTML}</div>
     </section>
 
-    <section aria-labelledby="dict-heading">
-      <h2 id="dict-heading" class="stickers-title">
-        🎙️ Tarjetas Sonoras: Palabras y Frases (${state.spokenWords.length} pronunciadas)
-      </h2>
-      <div class="filter-pills" role="group" aria-label="Filtrar tarjetas sonoras por unidad">
-        ${filterButtonsHTML}
-      </div>
-      <div class="vocab-grid">
-        ${cardsHTML}
-      </div>
-    </section>
+    <div class="filter-pills" role="group" aria-label="Filtrar por unidad">
+      ${filterButtonsHTML}
+    </div>
+    <div class="vocab-grid">${cardsHTML}</div>
   `;
 }
 
 /* ==========================================================================
-   Vista 3: Armario / Tienda de Leo
+   Vista 3: Armario de Leo (desde ☰ Menú)
    ========================================================================== */
 
 function renderShopView() {
@@ -633,77 +592,54 @@ function renderShopView() {
 
     let actionBtnHTML = '';
     if (equipped) {
-      actionBtnHTML = `
-        <button type="button" class="btn-3d btn-primary btn-sm" disabled>
-          ✅ Puesto ahora
-        </button>
-      `;
+      actionBtnHTML = `<button type="button" class="btn-3d btn-primary btn-sm" disabled>✅ Puesto</button>`;
     } else if (owned) {
-      actionBtnHTML = `
-        <button type="button" class="btn-3d btn-secondary btn-sm" data-equip-item="${item.id}">
-          Ponérselo a Leo
-        </button>
-      `;
+      actionBtnHTML = `<button type="button" class="btn-3d btn-secondary btn-sm" data-equip-item="${item.id}">Poner</button>`;
     } else {
       actionBtnHTML = `
-        <button
-          type="button"
-          class="btn-3d btn-gold btn-sm"
-          data-buy-item="${item.id}"
-          ${canAfford ? '' : 'disabled'}
-        >
-          💎 ${item.cost} gemas
+        <button type="button" class="btn-3d btn-gold btn-sm" data-buy-item="${item.id}" ${
+        canAfford ? '' : 'disabled'
+      }>
+          💎 ${item.cost}
         </button>
       `;
     }
 
     return `
       <article class="shop-card ${equipped ? 'is-equipped' : ''}">
-        <div class="shop-item-preview" aria-hidden="true">
-          ${renderLeoSVG({ mood: 'happy', accessory: item.id, size: 82 })}
+        <div aria-hidden="true">
+          ${renderLeoSVG({ mood: 'happy', accessory: item.id, size: 74 })}
         </div>
         <h2 class="shop-item-title">${item.emoji} ${escapeHTML(item.name)}</h2>
-        <p class="shop-item-desc">${escapeHTML(item.desc)}</p>
         ${actionBtnHTML}
       </article>
     `;
   }).join('');
 
   main.innerHTML = `
-    <div class="section-header-block">
-      <h1 id="main-heading" class="section-main-title" tabindex="-1">
-        El Armario Mágico de Leo
-      </h1>
-      <p class="section-lead">
-        Supera misiones en niveles más altos para ganar hasta +30 gemas (💎) por partida.
-      </p>
+    <div class="subview-topbar">
+      <h1 id="main-heading" class="subview-title" tabindex="-1">🦁 Armario de Leo</h1>
+      <button type="button" class="btn-3d btn-secondary btn-sm" data-back-map="true">
+        ← Mapa
+      </button>
     </div>
 
     <div class="shop-stage">
       <div class="shop-leo-preview">
         <div aria-hidden="true">
-          ${renderLeoSVG({ mood: 'cheering', accessory: state.equippedAccessory, size: 112 })}
+          ${renderLeoSVG({ mood: 'cheering', accessory: state.equippedAccessory, size: 84 })}
         </div>
-        <div>
-          <div class="exercise-kicker">Leo lleva puesto</div>
-          <p class="hero-title" style="margin-block: 6px 4px;">${escapeHTML(equippedItem.name)}</p>
-          <p class="hero-subtitle">${escapeHTML(equippedItem.desc)}</p>
-        </div>
+        <strong>${escapeHTML(equippedItem.name)}</strong>
       </div>
-      <div class="stat-pill stat-gems" style="font-size: 1.2rem; padding: 10px 18px;">
-        <span aria-hidden="true">💎</span>
-        <span>Tienes ${state.gems} gemas</span>
-      </div>
+      <span class="reward-pill">💎 ${state.gems}</span>
     </div>
 
-    <div class="shop-items-grid">
-      ${itemsHTML}
-    </div>
+    <div class="shop-items-grid">${itemsHTML}</div>
   `;
 }
 
 /* ==========================================================================
-   Vista 4: Motor de Misiones Orales Multinivel (8 Dinámicas Orales)
+   Vista 4: Pantallas de Ejercicio Minimalistas (1 Foco por Pantalla)
    ========================================================================== */
 
 function startLesson(unitId, lessonIndex, isHeartPractice = false) {
@@ -740,12 +676,7 @@ function startLesson(unitId, lessonIndex, isHeartPractice = false) {
     stepState: createEmptyStepState(exercises[0]),
   };
 
-  const lvMeta = getLevelMeta(lv);
-  const title = isHeartPractice
-    ? 'Repaso Oral Rápido'
-    : `${lvMeta.shortLabel} · ${unit.title}`;
-
-  navigateWithTransition(title, () => {
+  navigateWithTransition(unit.title, () => {
     renderActiveExercise();
   });
 }
@@ -793,31 +724,50 @@ function renderIllustrationExtras(item) {
 function renderSoundWaves(active = false) {
   return `
     <span class="sound-waves ${active ? 'is-active' : ''}" aria-hidden="true">
-      <span></span><span></span><span></span><span></span><span></span>
+      <span></span><span></span><span></span><span></span>
     </span>
   `;
 }
 
-function renderAudioPairButtons(englishText, mainLabel = 'Escuchar') {
+function getShortHeadingForExercise(ex) {
+  switch (ex.type) {
+    case 'listen-pic':
+      return 'Escucha y elige';
+    case 'pick-sound':
+      return '¿Cuál suena así?';
+    case 'echo-speak':
+      return 'Escucha y repítelo';
+    case 'pic-speak':
+      return 'Dilo en inglés';
+    case 'oral-dialogue':
+      return 'Responde a Leo';
+    case 'audio-pairs':
+      return 'Une cada sonido';
+    case 'audio-sequence':
+      return 'Ponlos en orden';
+    case 'story-comprehension':
+      return ex.promptTitle;
+    default:
+      return ex.promptTitle;
+  }
+}
+
+function renderLeoSpeakerRow(englishText, labelText = '', mood = 'happy') {
   return `
-    <div class="audio-controls-pair">
+    <div class="leo-audio-bar">
+      <div aria-hidden="true">
+        ${renderLeoSVG({ mood, accessory: state.equippedAccessory, size: 66 })}
+      </div>
       <button
         type="button"
-        class="speaker-big-btn"
+        class="speaker-pill-btn"
         data-speak-word="${escapeHTML(englishText)}"
         data-speak-slow="false"
-        aria-label="${escapeHTML(mainLabel)}"
+        aria-label="Escuchar a Leo"
       >
-        🔊 <span>${escapeHTML(mainLabel)}</span>
-      </button>
-      <button
-        type="button"
-        class="turtle-btn"
-        data-speak-word="${escapeHTML(englishText)}"
-        data-speak-slow="true"
-        aria-label="Escuchar despacio como tortuga"
-      >
-        🐢
+        <span aria-hidden="true">🔊</span>
+        ${renderSoundWaves(isLeoSpeaking)}
+        ${labelText ? `<span class="bubble-written-en" lang="en">${escapeHTML(labelText)}</span>` : '<span>Escuchar</span>'}
       </button>
     </div>
   `;
@@ -831,28 +781,17 @@ function renderActiveExercise() {
   const st = activeSession.stepState;
   const completedSteps = activeSession.currentIndex;
   const totalSteps = activeSession.queue.length;
-  const lvMeta = getLevelMeta(activeSession.difficultyLevel);
   const main = document.getElementById('main-content');
 
   let bodyHTML = '';
-
-  if (ex.type === 'listen-pic') {
-    bodyHTML = renderListenPicBody(ex, st);
-  } else if (ex.type === 'pick-sound') {
-    bodyHTML = renderPickSoundBody(ex, st);
-  } else if (ex.type === 'echo-speak') {
-    bodyHTML = renderEchoSpeakBody(ex, st);
-  } else if (ex.type === 'pic-speak') {
-    bodyHTML = renderPicSpeakBody(ex, st);
-  } else if (ex.type === 'oral-dialogue') {
-    bodyHTML = renderOralDialogueBody(ex, st);
-  } else if (ex.type === 'audio-pairs') {
-    bodyHTML = renderAudioPairsBody(ex, st);
-  } else if (ex.type === 'audio-sequence') {
-    bodyHTML = renderAudioSequenceBody(ex, st);
-  } else if (ex.type === 'story-comprehension') {
-    bodyHTML = renderStoryComprehensionBody(ex, st);
-  }
+  if (ex.type === 'listen-pic') bodyHTML = renderListenPicBody(ex, st);
+  else if (ex.type === 'pick-sound') bodyHTML = renderPickSoundBody(ex, st);
+  else if (ex.type === 'echo-speak') bodyHTML = renderEchoSpeakBody(ex, st);
+  else if (ex.type === 'pic-speak') bodyHTML = renderPicSpeakBody(ex, st);
+  else if (ex.type === 'oral-dialogue') bodyHTML = renderOralDialogueBody(ex, st);
+  else if (ex.type === 'audio-pairs') bodyHTML = renderAudioPairsBody(ex, st);
+  else if (ex.type === 'audio-sequence') bodyHTML = renderAudioSequenceBody(ex, st);
+  else if (ex.type === 'story-comprehension') bodyHTML = renderStoryComprehensionBody(ex, st);
 
   const canSubmit = isCurrentStepReadyToSubmit(ex, st);
   const dockHTML = renderBottomDock(ex, st, canSubmit);
@@ -861,35 +800,33 @@ function renderActiveExercise() {
     <div class="lesson-topbar">
       <button
         type="button"
-        class="lesson-quit-btn"
+        class="lesson-icon-btn"
         id="lesson-quit-trigger"
-        aria-label="Salir de la misión oral"
+        aria-label="Salir al mapa"
       >
         ✕
       </button>
       <div class="lesson-progress-wrap">
         <progress
-          class="duo-progress lesson-progress"
+          class="duo-progress"
           value="${completedSteps}"
           max="${totalSteps}"
-          aria-label="Progreso de la misión: reto ${completedSteps + 1} de ${totalSteps}"
+          aria-label="Progreso: ${completedSteps + 1} de ${totalSteps}"
         ></progress>
       </div>
-      <span class="lesson-level-pill" style="background:${lvMeta.soft};color:${lvMeta.lip};border-color:${lvMeta.color};">
-        ${lvMeta.icon} ${escapeHTML(lvMeta.shortLabel)}
-      </span>
-      <div class="lesson-hearts-badge" aria-label="${state.hearts} corazones">
-        <span aria-hidden="true">❤️</span>
-        <span>${state.hearts}</span>
-      </div>
+      <button
+        type="button"
+        class="lesson-icon-btn"
+        id="lesson-tools-trigger"
+        aria-label="Ayuda y opciones de audio"
+      >
+        ⋯
+      </button>
     </div>
 
     <section class="exercise-card">
-      <div class="exercise-kicker">
-        ${ex.isRetry ? '✨ Repaso Oral · ' : ''}${escapeHTML(ex.kicker)}
-      </div>
       <h1 id="main-heading" class="exercise-heading" tabindex="-1">
-        ${escapeHTML(ex.promptTitle)}
+        ${escapeHTML(getShortHeadingForExercise(ex))}
       </h1>
       ${bodyHTML}
     </section>
@@ -911,13 +848,12 @@ function renderActiveExercise() {
   }
 }
 
-/* 1) Súper Oído (4 cartas en N1; 6 cartas y sin pista escrita en inglés previa en N2-N4; tarjetas SIEMPRE con palabra escrita en español) */
+/* 1) Escucha y elige (siempre con dibujo + palabra escrita en cada tarjeta) */
 function renderListenPicBody(ex, st) {
   const leoMood =
     st.status === 'correct' ? 'cheering' : st.status === 'encourage' ? 'encouraging' : 'happy';
   const hasSix = ex.options.length >= 6;
   const showEnglishNow = ex.showPromptEn || st.status !== 'answering';
-  const showPhoneticNow = ex.showPhonetics || st.status !== 'answering';
 
   const optionsHTML = ex.options
     .map((opt) => {
@@ -952,35 +888,14 @@ function renderListenPicBody(ex, st) {
     .join('');
 
   return `
-    <div class="mascot-prompt-row">
-      <div aria-hidden="true">
-        ${renderLeoSVG({ mood: leoMood, accessory: state.equippedAccessory, size: 80 })}
-      </div>
-      <div class="speech-bubble">
-        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
-          ${renderSoundWaves(isLeoSpeaking)}
-          ${
-            showEnglishNow
-              ? `<span class="bubble-written-en" lang="en">${escapeHTML(ex.target.en)}</span>`
-              : `<span class="bubble-written-en">¿Qué dice Leo?</span>`
-          }
-          ${
-            showPhoneticNow && ex.target.phonetic
-              ? `<span class="word-phonetic">/${escapeHTML(ex.target.phonetic)}/</span>`
-              : ''
-          }
-        </div>
-        ${renderAudioPairButtons(ex.target.en, 'Escuchar')}
-      </div>
-    </div>
-
-    <div class="options-grid-pictures ${hasSix ? 'has-six' : ''}" role="group" aria-label="Elige el significado de lo que dice Leo">
+    ${renderLeoSpeakerRow(ex.target.en, showEnglishNow ? ex.target.en : '', leoMood)}
+    <div class="options-grid-pictures ${hasSix ? 'has-six' : ''}" role="group" aria-label="Opciones">
       ${optionsHTML}
     </div>
   `;
 }
 
-/* 2) Tres / Cuatro Altavoces */
+/* 2) ¿Cuál suena así? */
 function renderPickSoundBody(ex, st) {
   const hasFour = ex.audioOptions.length >= 4;
   const speakersHTML = ex.audioOptions
@@ -999,10 +914,11 @@ function renderPickSoundBody(ex, st) {
           data-pick-speaker="${opt.id}"
           data-speaker-en="${escapeHTML(opt.en)}"
           ${st.status !== 'answering' ? 'disabled' : ''}
+          aria-label="Altavoz ${opt.speakerNumber}"
           aria-pressed="${selected}"
         >
           <span class="speaker-disc" aria-hidden="true">🔊</span>
-          <span>Altavoz ${opt.speakerNumber}</span>
+          <span>${opt.speakerNumber}</span>
           ${
             st.status !== 'answering'
               ? `<span class="option-en-sub" lang="en">${escapeHTML(opt.en)}</span>`
@@ -1019,18 +935,18 @@ function renderPickSoundBody(ex, st) {
         <span>${ex.target.emoji}</span>
         ${renderIllustrationExtras(ex.target)}
       </div>
-      <p class="scene-situation-es" style="font-size:1.3rem;">${escapeHTML(ex.target.es)}</p>
+      <p class="scene-situation-es">${escapeHTML(ex.target.es)}</p>
     </div>
 
-    <div class="three-speakers-grid ${hasFour ? 'has-four' : ''}" role="group" aria-label="Opciones de sonido">
+    <div class="three-speakers-grid ${hasFour ? 'has-four' : ''}" role="group" aria-label="Altavoces">
       ${speakersHTML}
     </div>
   `;
 }
 
-function renderMicControlsHTML(st, helperBtnHTML = '') {
+/* Control de Micrófono Limpio: 1 solo botón principal + enlace discreto */
+function renderMicControlsHTML(st) {
   const micSupported = isSpeechRecognitionSupported();
-  const recSupported = isVoicePlaybackRecorderSupported();
 
   return `
     <div class="oral-mic-studio">
@@ -1043,86 +959,29 @@ function renderMicControlsHTML(st, helperBtnHTML = '') {
               id="start-mic-btn"
               ${st.status !== 'answering' ? 'disabled' : ''}
             >
-              ${
-                st.isListeningMic
-                  ? '🎙️ ¡Te escucho! Habla ahora...'
-                  : '🎙️ Toca y dilo en inglés'
-              }
+              ${st.isListeningMic ? '🎙️ Escuchando...' : '🎙️ Hablar'}
             </button>
           `
           : ''
       }
-
-      ${st.isListeningMic ? renderSoundWaves(true) : ''}
-
+      ${st.micFeedback ? `<p class="mic-live-status">${escapeHTML(st.micFeedback)}</p>` : ''}
       ${
-        st.micFeedback
-          ? `<p class="mic-live-status">${escapeHTML(st.micFeedback)}</p>`
+        st.status === 'answering'
+          ? `
+            <button type="button" class="quiet-skip-speak-btn" id="manual-spoken-btn">
+              Ya lo dije en voz alta →
+            </button>
+          `
           : ''
       }
-
-      <div class="oral-helper-row">
-        ${helperBtnHTML}
-        ${
-          recSupported
-            ? `
-              <button
-                type="button"
-                class="btn-3d btn-secondary btn-sm"
-                id="record-self-btn"
-                ${st.isRecordingSelf || st.status !== 'answering' ? 'disabled' : ''}
-              >
-                ${st.isRecordingSelf ? '⏺️ Grabando tu voz...' : '🎤 Grabar mi voz (2 s)'}
-              </button>
-            `
-            : ''
-        }
-        ${
-          st.hasSelfRecording || getLastRecordedAudioUrl()
-            ? `
-              <button
-                type="button"
-                class="btn-3d btn-secondary btn-sm"
-                id="play-self-btn"
-              >
-                🔁 Oír mi grabación
-              </button>
-            `
-            : ''
-        }
-        <button
-          type="button"
-          class="btn-3d btn-secondary btn-sm"
-          id="manual-spoken-btn"
-          ${st.status !== 'answering' ? 'disabled' : ''}
-        >
-          🙌 ¡Ya lo he dicho fuerte!
-        </button>
-      </div>
     </div>
   `;
 }
 
-/* 3) Eco con Leo (Palabras o Frases combinadas) */
+/* 3) Escucha y repítelo */
 function renderEchoSpeakBody(ex, st) {
   return `
-    <div class="mascot-prompt-row">
-      <div aria-hidden="true">
-        ${renderLeoSVG({ mood: 'excited', accessory: state.equippedAccessory, size: 80 })}
-      </div>
-      <div class="speech-bubble">
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          <span class="bubble-written-en" lang="en">${escapeHTML(ex.target.en)}</span>
-          ${
-            ex.showPhonetics && ex.target.phonetic
-              ? `<span class="word-phonetic">/${escapeHTML(ex.target.phonetic)}/</span>`
-              : ''
-          }
-        </div>
-        ${renderAudioPairButtons(ex.target.en, 'Oír a Leo')}
-      </div>
-    </div>
-
+    ${renderLeoSpeakerRow(ex.target.en, '', 'excited')}
     <div class="oral-scene-stage">
       <div class="scene-giant-emoji" aria-hidden="true">
         <span>${ex.target.emoji}</span>
@@ -1131,83 +990,36 @@ function renderEchoSpeakBody(ex, st) {
       <p class="scene-written-en" lang="en">${escapeHTML(ex.target.en)}</p>
       <p class="scene-situation-es">${escapeHTML(ex.target.es)}</p>
     </div>
-
     ${renderMicControlsHTML(st)}
   `;
 }
 
-/* 4) Habla Tú Solo (Palabras o Frases enteras sin escucharlas antes) */
+/* 4) Dilo en inglés */
 function renderPicSpeakBody(ex, st) {
-  const hintButtonHTML = `
-    <button
-      type="button"
-      class="btn-3d btn-gold btn-sm"
-      data-speak-word="${escapeHTML(ex.target.en)}"
-      data-speak-slow="true"
-      data-reveal-hint="true"
-    >
-      👂 Pista de Leo
-    </button>
-  `;
-
   return `
     <div class="oral-scene-stage">
       <div class="scene-giant-emoji" aria-hidden="true">
         <span>${ex.target.emoji}</span>
         ${renderIllustrationExtras(ex.target)}
       </div>
-      <p class="scene-situation-es" style="font-size:1.34rem;">${escapeHTML(ex.target.es)}</p>
+      <p class="scene-situation-es">${escapeHTML(ex.target.es)}</p>
       ${
         st.hintRevealed || st.status !== 'answering'
-          ? `<p class="scene-written-en" lang="en">${escapeHTML(ex.target.en)} ${
-              ex.target.phonetic
-                ? `<span class="word-phonetic">/${escapeHTML(ex.target.phonetic)}/</span>`
-                : ''
-            }</p>`
+          ? `<p class="scene-written-en" lang="en">${escapeHTML(ex.target.en)}</p>`
           : ''
       }
     </div>
-
-    ${renderMicControlsHTML(st, hintButtonHTML)}
+    ${renderMicControlsHTML(st)}
   `;
 }
 
-/* 5) Conversa con Leo */
+/* 5) Responde a Leo */
 function renderOralDialogueBody(ex, st) {
   const d = ex.dialogue;
   const showPromptText = ex.showPromptEn || st.status !== 'answering';
-  const modelAnswerBtnHTML = `
-    <button
-      type="button"
-      class="btn-3d btn-gold btn-sm"
-      data-speak-word="${escapeHTML(d.answerEn)}"
-      data-speak-slow="true"
-      data-reveal-hint="true"
-    >
-      👂 ${
-        ex.expertMode && !st.hintRevealed
-          ? 'Oír ejemplo de respuesta'
-          : `Ejemplo: "${escapeHTML(d.answerEn)}"`
-      }
-    </button>
-  `;
 
   return `
-    <div class="mascot-prompt-row">
-      <div aria-hidden="true">
-        ${renderLeoSVG({ mood: 'happy', accessory: state.equippedAccessory, size: 82 })}
-      </div>
-      <div class="speech-bubble">
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          ${renderSoundWaves(isLeoSpeaking)}
-          <span class="bubble-written-en" ${showPromptText ? 'lang="en"' : ''}>
-            ${showPromptText ? escapeHTML(d.leoPromptEn) : 'Escucha la pregunta de Leo'}
-          </span>
-        </div>
-        ${renderAudioPairButtons(d.leoPromptEn, 'Oír pregunta')}
-      </div>
-    </div>
-
+    ${renderLeoSpeakerRow(d.leoPromptEn, showPromptText ? d.leoPromptEn : '', 'happy')}
     <div class="oral-scene-stage">
       <div class="scene-giant-emoji" aria-hidden="true">
         <span>${d.emoji}</span>
@@ -1220,12 +1032,11 @@ function renderOralDialogueBody(ex, st) {
           : ''
       }
     </div>
-
-    ${renderMicControlsHTML(st, modelAnswerBtnHTML)}
+    ${renderMicControlsHTML(st)}
   `;
 }
 
-/* 6) Parejas de Sonido y Significado (4, 5 o 6 parejas según nivel) */
+/* 6) Une cada sonido */
 function renderAudioPairsBody(ex, st) {
   const matchedSet = new Set(st.matchedIds);
 
@@ -1253,7 +1064,7 @@ function renderAudioPairsBody(ex, st) {
     .join('');
 
   const rightHTML = ex.rightSounds
-    .map((snd) => {
+    .map((snd, idx) => {
       const matched = matchedSet.has(snd.id);
       const active = st.selectedRightId === snd.id;
       const mismatch = st.mismatchPair && st.mismatchPair.right === snd.id;
@@ -1273,9 +1084,9 @@ function renderAudioPairsBody(ex, st) {
           ${matched ? 'disabled' : ''}
           aria-pressed="${active}"
         >
-          <span aria-hidden="true">🔊 ${snd.icon}</span>
+          <span aria-hidden="true">🔊</span>
           <span class="pair-written-label" ${matched ? 'lang="en"' : ''}>${escapeHTML(
-        matched ? snd.en : snd.label
+        matched ? snd.en : `${idx + 1}`
       )}</span>
         </button>
       `;
@@ -1284,17 +1095,13 @@ function renderAudioPairsBody(ex, st) {
 
   return `
     <div class="pairs-columns">
-      <div class="pairs-col" role="group" aria-label="Columna de tarjetas con dibujo y palabra">
-        ${leftHTML}
-      </div>
-      <div class="pairs-col" role="group" aria-label="Columna de sonidos en inglés">
-        ${rightHTML}
-      </div>
+      <div class="pairs-col" role="group" aria-label="Tarjetas">${leftHTML}</div>
+      <div class="pairs-col" role="group" aria-label="Sonidos">${rightHTML}</div>
     </div>
   `;
 }
 
-/* 7) NUEVO (Niveles 3 y 4): Cadena de 3 Sonidos en Orden (audio-sequence) */
+/* 7) Ponlos en orden (Cadena de 3 sonidos) */
 function renderAudioSequenceBody(ex, st) {
   const slotsHTML = [0, 1, 2]
     .map((slotIdx) => {
@@ -1303,8 +1110,7 @@ function renderAudioSequenceBody(ex, st) {
       if (!item) {
         return `
           <div class="sequence-slot">
-            <span class="sequence-slot-num">${slotIdx + 1}º sonido</span>
-            <span style="color:var(--ink-500);font-weight:700;font-size:0.85rem;">Vacío</span>
+            <span class="sequence-slot-num">${slotIdx + 1}º</span>
           </div>
         `;
       }
@@ -1314,9 +1120,8 @@ function renderAudioSequenceBody(ex, st) {
           class="sequence-slot is-filled"
           data-seq-remove="${slotIdx}"
           ${st.status !== 'answering' ? 'disabled' : ''}
-          aria-label="Quitar ${escapeHTML(item.es)} de la posición ${slotIdx + 1}"
+          aria-label="Quitar ${escapeHTML(item.es)}"
         >
-          <span class="sequence-slot-num">${slotIdx + 1}º sonido ✕</span>
           <span class="sequence-slot-emoji" aria-hidden="true">${item.emoji}</span>
           <span class="sequence-slot-label">${escapeHTML(item.es)}</span>
         </button>
@@ -1341,47 +1146,19 @@ function renderAudioSequenceBody(ex, st) {
             ${renderIllustrationExtras(card)}
           </span>
           <span class="option-written-label">${escapeHTML(card.es)}</span>
-          ${
-            isUsed
-              ? `<span class="option-en-sub">${usedIdx + 1}º elegido</span>`
-              : ''
-          }
         </button>
       `;
     })
     .join('');
 
   return `
-    <div class="mascot-prompt-row">
-      <div aria-hidden="true">
-        ${renderLeoSVG({ mood: 'excited', accessory: state.equippedAccessory, size: 80 })}
-      </div>
-      <div class="speech-bubble">
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          ${renderSoundWaves(isLeoSpeaking)}
-          <span class="bubble-written-en" ${st.status !== 'answering' ? 'lang="en"' : ''}>
-            ${
-              st.status !== 'answering'
-                ? escapeHTML(ex.sequenceEn)
-                : 'Escucha los 3 sonidos en orden'
-            }
-          </span>
-        </div>
-        ${renderAudioPairButtons(ex.sequenceEn, 'Oír los 3')}
-      </div>
-    </div>
-
-    <div class="sequence-slots-row" role="group" aria-label="Orden de los 3 sonidos">
-      ${slotsHTML}
-    </div>
-
-    <div class="options-grid-pictures has-six" role="group" aria-label="Tarjetas disponibles">
-      ${poolHTML}
-    </div>
+    ${renderLeoSpeakerRow(ex.sequenceEn, st.status !== 'answering' ? ex.sequenceEn : '', 'excited')}
+    <div class="sequence-slots-row" role="group" aria-label="Orden">${slotsHTML}</div>
+    <div class="options-grid-pictures has-six" role="group" aria-label="Tarjetas">${poolHTML}</div>
   `;
 }
 
-/* 8) NUEVO (Niveles 3 y 4): Detective de Historias (story-comprehension) */
+/* 8) Detective de Historias */
 function renderStoryComprehensionBody(ex, st) {
   const showTranscript = st.storyTranscriptShown || st.status !== 'answering';
 
@@ -1402,7 +1179,7 @@ function renderStoryComprehensionBody(ex, st) {
           ${st.status !== 'answering' ? 'disabled' : ''}
           aria-pressed="${selected}"
         >
-          <span class="option-illustration" aria-hidden="true" style="font-size:2.6rem;">
+          <span class="option-illustration" aria-hidden="true" style="font-size:2.5rem;">
             ${opt.emoji}
           </span>
           <span class="option-written-label">${escapeHTML(opt.es)}</span>
@@ -1412,37 +1189,13 @@ function renderStoryComprehensionBody(ex, st) {
     .join('');
 
   return `
-    <div class="mascot-prompt-row">
-      <div aria-hidden="true">
-        ${renderLeoSVG({ mood: 'thinking', accessory: state.equippedAccessory, size: 80 })}
-      </div>
-      <div class="speech-bubble">
-        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-          ${renderSoundWaves(isLeoSpeaking)}
-          <span class="bubble-written-en">Mini-historia de Leo</span>
-          ${
-            ex.allowTranscriptHint && !showTranscript
-              ? `
-                <button type="button" class="mini-audio-btn" id="toggle-story-text-btn">
-                  👀 Ver texto
-                </button>
-              `
-              : ''
-          }
-        </div>
-        ${renderAudioPairButtons(ex.storyEn, 'Oír historia')}
-      </div>
-    </div>
-
+    ${renderLeoSpeakerRow(ex.storyEn, 'Historia', 'thinking')}
     ${
       showTranscript
-        ? `<p class="story-transcript-box" lang="en">📖 "${escapeHTML(ex.storyEn)}"</p>`
+        ? `<p class="story-transcript-box" lang="en">"${escapeHTML(ex.storyEn)}"</p>`
         : ''
     }
-
-    <div class="options-grid-pictures" role="group" aria-label="Respuestas a la historia">
-      ${optionsHTML}
-    </div>
+    <div class="options-grid-pictures" role="group" aria-label="Respuestas">${optionsHTML}</div>
   `;
 }
 
@@ -1475,17 +1228,7 @@ function renderBottomDock(ex, st, canSubmit) {
       ex.type === 'pic-speak' ||
       ex.type === 'oral-dialogue'
     ) {
-      const helperCopy =
-        ex.type === 'audio-pairs'
-          ? `Parejas de sonido unidas: ${st.matchedIds.length} de ${ex.pairsCount}`
-          : '🎙️ Habla al micrófono de Leo para superar este reto oral';
-      return `
-        <div class="lesson-bottom-dock">
-          <div class="dock-inner">
-            <span class="dock-feedback-detail">${escapeHTML(helperCopy)}</span>
-          </div>
-        </div>
-      `;
+      return '';
     }
 
     return `
@@ -1497,7 +1240,7 @@ function renderBottomDock(ex, st, canSubmit) {
             id="check-answer-btn"
             ${canSubmit ? '' : 'disabled'}
           >
-            ¡COMPROBAR!
+            Comprobar
           </button>
         </div>
       </div>
@@ -1520,7 +1263,7 @@ function renderBottomDock(ex, st, canSubmit) {
           class="btn-3d ${isCorrect ? 'btn-primary' : 'btn-gold'} dock-cta"
           id="next-step-btn"
         >
-          CONTINUAR →
+          Continuar →
         </button>
       </div>
     </div>
@@ -1542,70 +1285,49 @@ function evaluateCurrentStep() {
     spokenEn = ex.target.en;
     detailHTML = `${escapeHTML(ex.target.emoji)} ${escapeHTML(
       ex.target.es
-    )} → <strong lang="en">${escapeHTML(ex.target.en)}</strong>${
-      ex.target.phonetic ? ` (/${escapeHTML(ex.target.phonetic)}/)` : ''
-    }`;
+    )} = <strong lang="en">${escapeHTML(ex.target.en)}</strong>`;
     activeSession.practicedWordIds.add(ex.target.id);
   } else if (ex.type === 'echo-speak' || ex.type === 'pic-speak') {
     correct = true;
     spokenEn = ex.target.en;
-    detailHTML = `${escapeHTML(ex.target.emoji)} ${escapeHTML(
-      ex.target.es
-    )} → <strong lang="en">${escapeHTML(ex.target.en)}</strong>`;
+    detailHTML = `<strong lang="en">${escapeHTML(ex.target.en)}</strong>`;
     activeSession.practicedWordIds.add(ex.target.id);
     activeSession.spokenWordIds.add(ex.target.id);
   } else if (ex.type === 'oral-dialogue') {
     correct = true;
     spokenEn = ex.dialogue.answerEn;
-    detailHTML = `${escapeHTML(ex.dialogue.emoji)} Respuesta: <strong lang="en">${escapeHTML(
-      ex.dialogue.answerEn
-    )}</strong>`;
+    detailHTML = `<strong lang="en">${escapeHTML(ex.dialogue.answerEn)}</strong>`;
   } else if (ex.type === 'audio-sequence') {
     correct = st.sequencePickedIds.join(',') === ex.expectedIds.join(',');
     spokenEn = ex.sequenceEn;
-    const orderEs = ex.targetWords.map((w) => `${w.emoji} ${w.es}`).join(' → ');
-    detailHTML = `${escapeHTML(orderEs)} (<strong lang="en">${escapeHTML(ex.sequenceEn)}</strong>)`;
+    detailHTML = `<strong lang="en">${escapeHTML(ex.sequenceEn)}</strong>`;
   } else if (ex.type === 'story-comprehension') {
     correct = st.selectedOptionId === ex.correctOption.id;
     spokenEn = ex.storyEn;
     detailHTML = `${escapeHTML(ex.correctOption.emoji)} ${escapeHTML(ex.correctOption.es)}`;
   }
 
-  const praises = [
-    `¡Qué nivelazo de inglés, ${state.learnerName}!`,
-    '¡Súper oído y súper voz!',
-    '¡Bravo! ¡Como un auténtico campeón!',
-    '¡Fantástico! Very good!',
-  ];
-
   if (correct) {
     st.status = 'correct';
-    st.feedbackTitle = praises[activeSession.currentIndex % praises.length];
+    st.feedbackTitle = '¡Muy bien!';
     st.feedbackDetail = detailHTML;
-    if (!st.isRetry) {
-      activeSession.firstTryCorrect += 1;
-    }
+    if (!st.isRetry) activeSession.firstTryCorrect += 1;
     playCorrect();
-    if (ex.type !== 'story-comprehension') {
-      speakWord(spokenEn, false);
-    }
-    announce(st.feedbackTitle);
+    if (ex.type !== 'story-comprehension') speakWord(spokenEn, false);
+    announce('¡Muy bien!');
   } else {
     st.status = 'encourage';
-    st.feedbackTitle = '¡Escucha con atención el orden o significado!';
+    st.feedbackTitle = '¡Casi! Escucha:';
     st.feedbackDetail = detailHTML;
     activeSession.mistakesCount += 1;
     if (state.hearts > 1) {
       state.hearts -= 1;
       saveState();
     }
-    activeSession.queue.push({
-      ...ex,
-      isRetry: true,
-    });
+    activeSession.queue.push({ ...ex, isRetry: true });
     playEncourage();
     speakWord(spokenEn, true);
-    announce('Escucha cómo suena y lo volveremos a intentar al final.');
+    announce('Escucha cómo suena.');
   }
 
   renderActiveExercise();
@@ -1662,56 +1384,26 @@ function completeLessonVictory() {
   }
 
   for (const wordId of sess.practicedWordIds) {
-    if (!state.learnedWords.includes(wordId)) {
-      state.learnedWords.push(wordId);
-    }
+    if (!state.learnedWords.includes(wordId)) state.learnedWords.push(wordId);
   }
   for (const wordId of sess.spokenWordIds) {
-    if (!state.spokenWords.includes(wordId)) {
-      state.spokenWords.push(wordId);
-    }
+    if (!state.spokenWords.includes(wordId)) state.spokenWords.push(wordId);
   }
-
-  const allStepsDone = LESSON_META.every((m) =>
-    isLessonDone(sess.unit.id, m.index, sess.difficultyLevel)
-  );
 
   saveState();
   playCelebration();
 
-  const accuracy = Math.max(
-    75,
-    Math.round((sess.firstTryCorrect / Math.max(1, sess.totalInitial)) * 100)
-  );
-
-  navigateWithTransition('¡Misión Oral Completada!', () => {
+  navigateWithTransition('¡Completado!', () => {
     document.body.classList.add('in-lesson');
     const main = document.getElementById('main-content');
     main.innerHTML = `
       <section class="victory-card">
         <div aria-hidden="true">
-          ${renderLeoSVG({ mood: 'cheering', accessory: state.equippedAccessory, size: 128 })}
+          ${renderLeoSVG({ mood: 'cheering', accessory: state.equippedAccessory, size: 118 })}
         </div>
-        <div class="exercise-kicker">${lvMeta.icon} ¡Victoria en ${escapeHTML(
-      lvMeta.shortLabel
-    )}: ${escapeHTML(lvMeta.name)}!</div>
-        <h1 id="main-heading" class="hero-title" tabindex="-1">
-          ${
-            sess.isHeartPractice
-              ? `¡Energía al máximo, ${escapeHTML(state.learnerName)}!`
-              : `¡Has superado el reto, ${escapeHTML(state.learnerName)}!`
-          }
+        <h1 id="main-heading" class="subview-title" tabindex="-1">
+          ¡Genial, ${escapeHTML(state.learnerName)}!
         </h1>
-        <p class="hero-subtitle">
-          ${
-            allStepsDone && !isChestOpenedForLevel(sess.unit.id, sess.difficultyLevel)
-              ? `¡Completaste los ${LESSON_META.length} pasos de "${escapeHTML(
-                  sess.unit.title
-                )}" en ${escapeHTML(lvMeta.shortLabel)}! ¡Abre tu Cofre Sorpresa en el mapa! 🎁`
-              : 'Tu oído y tu pronunciación en inglés suben de nivel cada día.'
-          }
-        </p>
-
         <div class="victory-stats-grid">
           <div class="victory-stat-box">
             <span class="victory-stat-num">⭐ +${earnedXp}</span>
@@ -1721,14 +1413,9 @@ function completeLessonVictory() {
             <span class="victory-stat-num">💎 +${earnedGems}</span>
             <span class="victory-stat-lbl">Gemas</span>
           </div>
-          <div class="victory-stat-box">
-            <span class="victory-stat-num">🎙️ ${accuracy}%</span>
-            <span class="victory-stat-lbl">Precisión</span>
-          </div>
         </div>
-
-        <button type="button" class="btn-3d btn-primary" id="victory-return-btn" style="min-inline-size: 260px;">
-          Volver al Mapa 🗺️
+        <button type="button" class="btn-3d btn-primary" id="victory-return-btn" style="min-inline-size: 220px;">
+          Continuar
         </button>
       </section>
     `;
@@ -1738,7 +1425,7 @@ function completeLessonVictory() {
 }
 
 /* ==========================================================================
-   Cofres por Nivel, Diálogos Nativos y Ajustes Familia
+   Cofres y Diálogos Auxiliares
    ========================================================================== */
 
 function handleChestTap(unitId) {
@@ -1746,9 +1433,7 @@ function handleChestTap(unitId) {
   if (!unit) return;
 
   const lv = state.difficultyLevel;
-  const lvMeta = getLevelMeta(lv);
   const doneCount = LESSON_META.filter((m) => isLessonDone(unit.id, m.index, lv)).length;
-
   const dialog = document.getElementById('chest-dialog');
   const iconEl = document.getElementById('chest-dialog-icon');
   const titleEl = document.getElementById('chest-dialog-title');
@@ -1759,20 +1444,16 @@ function handleChestTap(unitId) {
   if (doneCount < LESSON_META.length) {
     playTap();
     iconEl.textContent = '🔒';
-    titleEl.textContent = `Cofre ${lvMeta.shortLabel}`;
-    descEl.textContent = `Completa las ${LESSON_META.length} misiones de "${unit.title}" en ${lvMeta.shortLabel} (llevas ${doneCount} de ${LESSON_META.length}) para abrir este cofre.`;
-    badgesEl.innerHTML = `
-      <span class="reward-pill">${unit.sticker.emoji} Pegatina ${escapeHTML(unit.sticker.name)}</span>
-      <span class="reward-pill">💎 +${chestGemBonus} gemas</span>
-    `;
+    titleEl.textContent = 'Cofre bloqueado';
+    descEl.textContent = `Completa los ${LESSON_META.length} pasos (${doneCount}/${LESSON_META.length}) para abrirlo.`;
+    badgesEl.innerHTML = `<span class="reward-pill">💎 +${chestGemBonus}</span>`;
     dialog.showModal();
     return;
   }
 
-  const chestKey = `${unit.id}-lv${lv}`;
   const firstOpen = !isChestOpenedForLevel(unit.id, lv);
   if (firstOpen) {
-    state.openedChests[chestKey] = true;
+    state.openedChests[`${unit.id}-lv${lv}`] = true;
     state.gems += chestGemBonus;
     if (!state.unlockedStickers.includes(unit.sticker.id)) {
       state.unlockedStickers.push(unit.sticker.id);
@@ -1785,11 +1466,11 @@ function handleChestTap(unitId) {
   playCelebration();
   speakWord(unit.sticker.en, false);
   iconEl.textContent = unit.sticker.emoji;
-  titleEl.textContent = firstOpen ? '¡Cofre del Tesoro Abierto!' : '¡Tu Pegatina Brillante!';
-  descEl.textContent = `Premio de ${lvMeta.shortLabel} (${lvMeta.name}): "${unit.sticker.name}".`;
+  titleEl.textContent = '¡Cofre Abierto!';
+  descEl.textContent = unit.sticker.name;
   badgesEl.innerHTML = `
     <span class="reward-pill">${unit.sticker.emoji} ${escapeHTML(unit.sticker.name)}</span>
-    ${firstOpen ? `<span class="reward-pill">💎 +${chestGemBonus} gemas</span>` : ''}
+    ${firstOpen ? `<span class="reward-pill">💎 +${chestGemBonus}</span>` : ''}
   `;
   dialog.showModal();
 }
@@ -1799,7 +1480,7 @@ function openHeartsDialog() {
   document.getElementById('hearts-dialog-mascot').innerHTML = renderLeoSVG({
     mood: 'happy',
     accessory: state.equippedAccessory,
-    size: 84,
+    size: 76,
   });
   document.getElementById('hearts-dialog-row').textContent =
     '❤️'.repeat(state.hearts) + '🤍'.repeat(Math.max(0, 5 - state.hearts));
@@ -1813,13 +1494,13 @@ function populateVoiceSelect() {
   const current = state.settings.voiceURI;
 
   select.innerHTML =
-    '<option value="">✨ Voz natural de estudio Leo (Recomendada)</option>' +
+    '<option value="">✨ Voz natural de estudio Leo</option>' +
     voices
       .map(
         (v) =>
           `<option value="${escapeHTML(v.voiceURI)}" ${
             v.voiceURI === current ? 'selected' : ''
-          }>Voz del dispositivo: ${escapeHTML(v.name)} (${escapeHTML(v.lang)})</option>`
+          }>${escapeHTML(v.name)} (${escapeHTML(v.lang)})</option>`
       )
       .join('');
 }
@@ -1827,19 +1508,16 @@ function populateVoiceSelect() {
 function openSettingsDialog() {
   const dlg = document.getElementById('settings-dialog');
   populateVoiceSelect();
-
   document.getElementById('learner-name-input').value = state.learnerName;
   document.getElementById('uppercase-checkbox').checked = Boolean(state.settings.uppercase);
   document.getElementById('slow-voice-checkbox').checked = Boolean(state.settings.slowDefault);
   document.getElementById('sound-fx-checkbox').checked = Boolean(state.settings.soundFx);
   document.getElementById('reset-confirm-zone').hidden = true;
-
   dlg.showModal();
 }
 
 function setupDialogLightDismissFallback() {
   if ('closedBy' in HTMLDialogElement.prototype) return;
-
   const isOutside = (event, dialog) => {
     const rect = dialog.getBoundingClientRect();
     return (
@@ -1849,23 +1527,20 @@ function setupDialogLightDismissFallback() {
       event.clientY > rect.bottom
     );
   };
-
   for (const dialog of document.querySelectorAll('dialog[closedby="any"]')) {
     let pressedOutside = false;
     dialog.addEventListener('pointerdown', (e) => {
       pressedOutside = e.target === dialog && isOutside(e, dialog);
     });
     dialog.addEventListener('pointerup', (e) => {
-      if (pressedOutside && e.target === dialog && isOutside(e, dialog)) {
-        dialog.close();
-      }
+      if (pressedOutside && e.target === dialog && isOutside(e, dialog)) dialog.close();
       pressedOutside = false;
     });
   }
 }
 
 /* ==========================================================================
-   Eventos Globales
+   Eventos
    ========================================================================== */
 
 function bindEvents() {
@@ -1878,55 +1553,144 @@ function bindEvents() {
     });
   });
 
-  document.getElementById('main-nav').addEventListener('click', (e) => {
-    const tabBtn = e.target.closest('[data-tab]');
-    if (!tabBtn) return;
-    const nextTab = tabBtn.dataset.tab;
-    if (nextTab === currentTab) return;
-    playTap();
-    currentTab = nextTab;
-
-    if (currentTab === 'learn') {
-      navigateWithTransition('Camino Oral', renderLearnView);
-    } else if (currentTab === 'words') {
-      navigateWithTransition('Estudio de Voz', renderWordsView);
-    } else if (currentTab === 'shop') {
-      navigateWithTransition('Armario de Leo', renderShopView);
+  // Cabecera minimalista
+  document.getElementById('home-brand-btn').addEventListener('click', () => {
+    if (currentTab !== 'learn') {
+      playTap();
+      currentTab = 'learn';
+      navigateWithTransition('Mapa', renderLearnView);
     }
   });
 
-  document.getElementById('quick-pace-btn').addEventListener('click', () => {
+  document.getElementById('open-menu-btn').addEventListener('click', () => {
+    playTap();
+    openUnifiedMenu();
+  });
+
+  document.getElementById('open-level-quick-btn').addEventListener('click', () => {
+    playTap();
+    openUnifiedMenu();
+  });
+
+  // Interacciones dentro del Menú Unificado (☰)
+  document.getElementById('menu-dialog').addEventListener('click', (e) => {
+    const lvBtn = e.target.closest('[data-menu-level]');
+    if (lvBtn) {
+      const nextLv = Number(lvBtn.dataset.menuLevel);
+      if (nextLv >= 1 && nextLv <= 4) {
+        playTap();
+        state.difficultyLevel = nextLv;
+        saveState();
+        currentTab = 'learn';
+        document.getElementById('menu-dialog').close();
+        navigateWithTransition('Mapa', renderLearnView);
+      }
+      return;
+    }
+
+    const navBtn = e.target.closest('[data-menu-nav]');
+    if (navBtn) {
+      playTap();
+      currentTab = navBtn.dataset.menuNav;
+      document.getElementById('menu-dialog').close();
+      if (currentTab === 'learn') navigateWithTransition('Mapa', renderLearnView);
+      else if (currentTab === 'words') navigateWithTransition('Tarjetas', renderWordsView);
+      else if (currentTab === 'shop') navigateWithTransition('Armario', renderShopView);
+      return;
+    }
+  });
+
+  document.getElementById('menu-pace-btn').addEventListener('click', () => {
     playTap();
     state.settings.slowDefault = !state.settings.slowDefault;
     saveState();
     applyGlobalSettingsToDOM();
-    announce(
-      state.settings.slowDefault
-        ? 'Modo tortuga activado: Leo hablará más despacio'
-        : 'Velocidad de voz normal activada'
-    );
+    const isSlow = state.settings.slowDefault;
+    document.getElementById('menu-pace-btn').setAttribute('aria-pressed', String(isSlow));
+    document.getElementById('menu-pace-icon').textContent = isSlow ? '🐢' : '🔊';
+    document.getElementById('menu-pace-label').textContent = isSlow
+      ? 'Voz: Despacio'
+      : 'Voz: Normal';
   });
 
-  document.getElementById('open-settings-btn').addEventListener('click', () => {
-    playTap();
-    openSettingsDialog();
-  });
-  document.getElementById('open-profile-btn').addEventListener('click', () => {
-    playTap();
-    openSettingsDialog();
-  });
-  document.getElementById('open-hearts-btn').addEventListener('click', () => {
+  document.getElementById('menu-hearts-btn').addEventListener('click', () => {
+    document.getElementById('menu-dialog').close();
     playTap();
     openHeartsDialog();
   });
 
-  document.getElementById('open-mobile-btn').addEventListener('click', () => {
+  document.getElementById('menu-mobile-btn').addEventListener('click', () => {
+    document.getElementById('menu-dialog').close();
     playTap();
-    const urlEl = document.getElementById('public-mobile-url');
-    if (urlEl) urlEl.textContent = PUBLIC_MOBILE_URL;
+    document.getElementById('public-mobile-url').textContent = PUBLIC_MOBILE_URL;
     const installBtn = document.getElementById('install-pwa-btn');
     if (installBtn) installBtn.hidden = !deferredInstallPrompt;
     document.getElementById('mobile-dialog').showModal();
+  });
+
+  document.getElementById('menu-settings-btn').addEventListener('click', () => {
+    document.getElementById('menu-dialog').close();
+    playTap();
+    openSettingsDialog();
+  });
+
+  // Herramientas extra dentro de un ejercicio (diálogo ⋯)
+  document.getElementById('lesson-tools-dialog').addEventListener('click', (e) => {
+    if (!activeSession) return;
+    const st = activeSession.stepState;
+    const dlg = document.getElementById('lesson-tools-dialog');
+
+    const slowBtn = e.target.closest('[data-tool-slow]');
+    if (slowBtn) {
+      dlg.close();
+      speakWord(slowBtn.dataset.toolSlow, true);
+      return;
+    }
+
+    const hintBtn = e.target.closest('[data-tool-hint]');
+    if (hintBtn) {
+      st.hintRevealed = true;
+      dlg.close();
+      renderActiveExercise();
+      speakWord(hintBtn.dataset.toolHint, true);
+      return;
+    }
+
+    if (e.target.closest('#tool-show-story-btn')) {
+      st.storyTranscriptShown = true;
+      dlg.close();
+      renderActiveExercise();
+      return;
+    }
+
+    if (e.target.closest('#tool-record-self-btn')) {
+      dlg.close();
+      if (st.isRecordingSelf) return;
+      recordChildVoiceClip({
+        onStart: () => {
+          st.isRecordingSelf = true;
+          st.micFeedback = '🎤 Grabando tu voz...';
+          renderActiveExercise();
+        },
+        onDone: () => {
+          st.isRecordingSelf = false;
+          st.hasSelfRecording = true;
+          st.micFeedback = '¡Grabado! Toca ⋯ para escucharte.';
+          renderActiveExercise();
+        },
+        onError: () => {
+          st.isRecordingSelf = false;
+          st.micFeedback = 'Micrófono no disponible.';
+          renderActiveExercise();
+        },
+      });
+      return;
+    }
+
+    if (e.target.closest('#tool-play-self-btn')) {
+      dlg.close();
+      playRecordedChildClip();
+    }
   });
 
   document.getElementById('copy-mobile-url-btn').addEventListener('click', async (e) => {
@@ -1934,11 +1698,10 @@ function bindEvents() {
     try {
       await navigator.clipboard.writeText(PUBLIC_MOBILE_URL);
       playCorrect();
-      btn.textContent = '✅ ¡Enlace copiado!';
-      announce('Enlace copiado al portapapeles.');
+      btn.textContent = '✅ Copiado';
       window.setTimeout(() => {
-        btn.textContent = '📋 Copiar enlace para enviar al móvil';
-      }, 2200);
+        btn.textContent = '📋 Copiar enlace';
+      }, 2000);
     } catch {
       btn.textContent = PUBLIC_MOBILE_URL;
     }
@@ -1964,8 +1727,7 @@ function bindEvents() {
 
   document.querySelectorAll('[data-close-dialog]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const dlg = document.getElementById(btn.dataset.closeDialog);
-      if (dlg) dlg.close();
+      document.getElementById(btn.dataset.closeDialog)?.close();
     });
   });
 
@@ -1983,7 +1745,7 @@ function bindEvents() {
       }
       activeSession = null;
       currentTab = 'learn';
-      navigateWithTransition('Camino Oral', renderLearnView);
+      navigateWithTransition('Mapa', renderLearnView);
     }
   });
 
@@ -1998,7 +1760,6 @@ function bindEvents() {
     playCelebration();
     syncHeader();
     document.getElementById('hearts-dialog').close();
-    announce('Corazones recargados al máximo: 5 de 5.');
   });
 
   document.getElementById('practice-hearts-btn').addEventListener('click', () => {
@@ -2019,8 +1780,7 @@ function bindEvents() {
 
   document.getElementById('settings-form').addEventListener('submit', (e) => {
     e.preventDefault();
-    const nameVal = document.getElementById('learner-name-input').value.trim() || 'Lucas';
-    state.learnerName = nameVal;
+    state.learnerName = document.getElementById('learner-name-input').value.trim() || 'Lucas';
     state.settings.uppercase = document.getElementById('uppercase-checkbox').checked;
     state.settings.slowDefault = document.getElementById('slow-voice-checkbox').checked;
     state.settings.soundFx = document.getElementById('sound-fx-checkbox').checked;
@@ -2034,7 +1794,6 @@ function bindEvents() {
     if (currentTab === 'learn') renderLearnView();
     else if (currentTab === 'words') renderWordsView();
     else if (currentTab === 'shop') renderShopView();
-    announce('Ajustes guardados.');
   });
 
   document.getElementById('reset-progress-btn').addEventListener('click', () => {
@@ -2053,7 +1812,6 @@ function bindEvents() {
     document.getElementById('settings-dialog').close();
     currentTab = 'learn';
     renderLearnView();
-    announce('Progreso reiniciado desde el principio.');
   });
 
   document.getElementById('main-content').addEventListener('click', handleMainClick);
@@ -2083,35 +1841,19 @@ function bindEvents() {
 }
 
 function handleMainClick(e) {
-  // 0. Selector de Nivel de Dificultad en Camino
-  const diffBtn = e.target.closest('[data-select-difficulty]');
-  if (diffBtn) {
-    const nextLv = Number(diffBtn.dataset.selectDifficulty);
-    if (nextLv >= 1 && nextLv <= 4 && nextLv !== state.difficultyLevel) {
-      playTap();
-      state.difficultyLevel = nextLv;
-      saveState();
-      const lvMeta = getLevelMeta(nextLv);
-      renderLearnView();
-      announce(`Nivel cambiado a ${lvMeta.shortLabel}: ${lvMeta.name}`);
-    }
+  if (e.target.closest('[data-back-map]')) {
+    playTap();
+    currentTab = 'learn';
+    navigateWithTransition('Mapa', renderLearnView);
     return;
   }
 
-  // 1. Escuchar voz de Leo
   const speakBtn = e.target.closest('[data-speak-word]');
   if (speakBtn) {
-    const word = speakBtn.dataset.speakWord;
-    const slow = speakBtn.dataset.speakSlow === 'true';
-    if (speakBtn.dataset.revealHint === 'true' && activeSession?.stepState) {
-      activeSession.stepState.hintRevealed = true;
-      renderActiveExercise();
-    }
-    speakWord(word, slow);
+    speakWord(speakBtn.dataset.speakWord, speakBtn.dataset.speakSlow === 'true');
     return;
   }
 
-  // 2. Práctica de micrófono en Estudio de Voz
   const studioMicBtn = e.target.closest('[data-studio-mic]');
   if (studioMicBtn) {
     const wordId = studioMicBtn.dataset.studioMic;
@@ -2125,7 +1867,7 @@ function handleMainClick(e) {
     }
 
     studioListeningWordId = wordId;
-    studioFeedbackByWord[wordId] = '🎙️ Dilo en voz alta...';
+    studioFeedbackByWord[wordId] = '🎙️ Habla...';
     renderWordsView();
 
     activeSpeechRecognizer = listenForEnglishWord([targetEn], {
@@ -2138,10 +1880,10 @@ function handleMainClick(e) {
             saveState();
             syncHeader();
           }
-          studioFeedbackByWord[wordId] = '🌟 ¡Súper pronunciación!';
+          studioFeedbackByWord[wordId] = '🌟 ¡Bien!';
           playCorrect();
         } else {
-          studioFeedbackByWord[wordId] = '👂 Escucha a Leo y prueba otra vez';
+          studioFeedbackByWord[wordId] = '👂 Prueba otra vez';
           playEncourage();
           speakWord(targetEn, true);
         }
@@ -2149,7 +1891,7 @@ function handleMainClick(e) {
       },
       onError: () => {
         studioListeningWordId = null;
-        studioFeedbackByWord[wordId] = 'Activa el permiso de micrófono para probarte';
+        studioFeedbackByWord[wordId] = 'Activa el micrófono';
         renderWordsView();
       },
       onEnd: () => {
@@ -2162,7 +1904,6 @@ function handleMainClick(e) {
     return;
   }
 
-  // 3. Empezar misión desde el camino
   const startNode = e.target.closest('[data-start-unit]');
   if (startNode) {
     playTap();
@@ -2174,24 +1915,12 @@ function handleMainClick(e) {
     return;
   }
 
-  // 4. Cofre del tesoro
   const chestNode = e.target.closest('[data-chest-unit]');
   if (chestNode) {
     handleChestTap(chestNode.dataset.chestUnit);
     return;
   }
 
-  // 5. Saltar al Estudio de Voz de una unidad
-  const jumpWordsBtn = e.target.closest('[data-jump-words]');
-  if (jumpWordsBtn) {
-    playTap();
-    wordsUnitFilter = jumpWordsBtn.dataset.jumpWords;
-    currentTab = 'words';
-    navigateWithTransition('Estudio de Voz', renderWordsView);
-    return;
-  }
-
-  // 6. Filtrar tarjetas en Estudio de Voz
   const filterBtn = e.target.closest('[data-filter-unit]');
   if (filterBtn) {
     playTap();
@@ -2200,20 +1929,16 @@ function handleMainClick(e) {
     return;
   }
 
-  // 7. Armario de Leo
   const buyBtn = e.target.closest('[data-buy-item]');
   if (buyBtn) {
     const item = SHOP_ITEMS.find((i) => i.id === buyBtn.dataset.buyItem);
     if (!item || state.gems < item.cost) return;
     state.gems -= item.cost;
-    if (!state.ownedAccessories.includes(item.id)) {
-      state.ownedAccessories.push(item.id);
-    }
+    if (!state.ownedAccessories.includes(item.id)) state.ownedAccessories.push(item.id);
     state.equippedAccessory = item.id;
     saveState();
     playCelebration();
     renderShopView();
-    announce(`¡Leo ahora lleva puesto ${item.name}!`);
     return;
   }
 
@@ -2228,15 +1953,13 @@ function handleMainClick(e) {
     return;
   }
 
-  // 8. Volver al mapa tras victoria
   if (e.target.closest('#victory-return-btn')) {
     playTap();
     currentTab = 'learn';
-    navigateWithTransition('Camino Oral', renderLearnView);
+    navigateWithTransition('Mapa', renderLearnView);
     return;
   }
 
-  // 9. Interacciones dentro de una misión oral activa
   if (!activeSession) return;
   const ex = activeSession.queue[activeSession.currentIndex];
   const st = activeSession.stepState;
@@ -2246,9 +1969,15 @@ function handleMainClick(e) {
     document.getElementById('quit-dialog-mascot').innerHTML = renderLeoSVG({
       mood: 'encouraging',
       accessory: state.equippedAccessory,
-      size: 80,
+      size: 72,
     });
     document.getElementById('quit-dialog').showModal();
+    return;
+  }
+
+  if (e.target.closest('#lesson-tools-trigger')) {
+    playTap();
+    openLessonToolsDialog();
     return;
   }
 
@@ -2265,14 +1994,6 @@ function handleMainClick(e) {
 
   if (st.status !== 'answering') return;
 
-  if (e.target.closest('#toggle-story-text-btn')) {
-    playTap();
-    st.storyTranscriptShown = true;
-    renderActiveExercise();
-    return;
-  }
-
-  // Cadena de 3 Sonidos: añadir o quitar tarjeta en orden
   const seqAddBtn = e.target.closest('[data-seq-add]');
   if (seqAddBtn) {
     const cardId = seqAddBtn.dataset.seqAdd;
@@ -2287,13 +2008,11 @@ function handleMainClick(e) {
   const seqRemoveBtn = e.target.closest('[data-seq-remove]');
   if (seqRemoveBtn) {
     playTap();
-    const slotIdx = Number(seqRemoveBtn.dataset.seqRemove);
-    st.sequencePickedIds.splice(slotIdx, 1);
+    st.sequencePickedIds.splice(Number(seqRemoveBtn.dataset.seqRemove), 1);
     renderActiveExercise();
     return;
   }
 
-  // Seleccionar tarjeta en listen-pic o story-comprehension
   const picOpt = e.target.closest('[data-pick-option]');
   if (picOpt) {
     playTap();
@@ -2302,7 +2021,6 @@ function handleMainClick(e) {
     return;
   }
 
-  // Seleccionar y escuchar altavoz en pick-sound
   const speakerOpt = e.target.closest('[data-pick-speaker]');
   if (speakerOpt) {
     st.selectedOptionId = speakerOpt.dataset.pickSpeaker;
@@ -2311,7 +2029,6 @@ function handleMainClick(e) {
     return;
   }
 
-  // Parejas de Sonido y Dibujo
   const leftPairBtn = e.target.closest('[data-pair-left]');
   if (leftPairBtn) {
     playTap();
@@ -2330,35 +2047,6 @@ function handleMainClick(e) {
     return;
   }
 
-  // Grabadora propia voz
-  if (e.target.closest('#record-self-btn')) {
-    if (st.isRecordingSelf) return;
-    recordChildVoiceClip({
-      onStart: () => {
-        st.isRecordingSelf = true;
-        st.micFeedback = '🎤 ¡Habla ahora para grabar tu voz!';
-        renderActiveExercise();
-      },
-      onDone: () => {
-        st.isRecordingSelf = false;
-        st.hasSelfRecording = true;
-        st.micFeedback = '¡Grabado! Pulsa "🔁 Oír mi grabación" para escucharte.';
-        renderActiveExercise();
-      },
-      onError: () => {
-        st.isRecordingSelf = false;
-        st.micFeedback = 'No se pudo acceder al micrófono para grabar.';
-        renderActiveExercise();
-      },
-    });
-    return;
-  }
-
-  if (e.target.closest('#play-self-btn')) {
-    playRecordedChildClip();
-    return;
-  }
-
   if (e.target.closest('#manual-spoken-btn')) {
     st.spokenSuccess = true;
     evaluateCurrentStep();
@@ -2368,38 +2056,34 @@ function handleMainClick(e) {
   if (e.target.closest('#start-mic-btn')) {
     if (st.isListeningMic) return;
     st.isListeningMic = true;
-    st.micFeedback = '🎙️ ¡Dilo alto y claro en inglés!';
+    st.micFeedback = '';
     renderActiveExercise();
 
     const expectedList =
-      ex.acceptedEn ||
-      (ex.target ? [ex.target.en] : [ex.dialogue?.answerEn || '']);
+      ex.acceptedEn || (ex.target ? [ex.target.en] : [ex.dialogue?.answerEn || '']);
     const modelEn = ex.target ? ex.target.en : ex.dialogue?.answerEn || '';
 
     activeSpeechRecognizer = listenForEnglishWord(expectedList, {
       onInterim: (partial) => {
-        st.micFeedback = `👂 Leo está oyendo: "${partial}..."`;
+        st.micFeedback = `"${partial}..."`;
         const statusEl = document.querySelector('.mic-live-status');
         if (statusEl) statusEl.textContent = st.micFeedback;
       },
-      onResult: ({ matched, heard }) => {
+      onResult: ({ matched }) => {
         st.isListeningMic = false;
         if (matched) {
           st.spokenSuccess = true;
-          st.micFeedback = '🌟 ¡Leo te ha entendido perfecto!';
+          st.micFeedback = '';
           evaluateCurrentStep();
         } else {
-          st.micFeedback = heard
-            ? '¡Casi! Escucha a Leo despacio y vuelve a probar al micro (o pulsa "Ya lo he dicho fuerte").'
-            : 'No se oyó bien. ¡Acércate un poquito y dilo fuerte!';
+          st.micFeedback = 'Escucha a Leo y repite';
           speakWord(modelEn, true);
           renderActiveExercise();
         }
       },
       onError: () => {
         st.isListeningMic = false;
-        st.micFeedback =
-          'Micrófono sin conexión o sin permiso. ¡Dilo fuerte con tu voz y pulsa "🙌 ¡Ya lo he dicho fuerte!"!';
+        st.micFeedback = 'Sin micro · pulsa "Ya lo dije" abajo';
         renderActiveExercise();
       },
       onEnd: () => {
@@ -2430,11 +2114,11 @@ function checkMatchAttempt(ex, st) {
 
     if (st.matchedIds.length === ex.pairsCount) {
       st.status = 'correct';
-      st.feedbackTitle = `¡Los ${ex.pairsCount} sonidos unidos!`;
-      st.feedbackDetail = '¡Tienes un oído para el inglés increíble!';
+      st.feedbackTitle = '¡Perfecto!';
+      st.feedbackDetail = 'Todos los sonidos unidos';
       activeSession.firstTryCorrect += 1;
       playCelebration();
-      announce('¡Todas las parejas de sonido completadas!');
+      announce('¡Todos los sonidos unidos!');
     }
     renderActiveExercise();
     if (st.status === 'correct') {
@@ -2451,7 +2135,7 @@ function checkMatchAttempt(ex, st) {
         st.mismatchPair = null;
         renderActiveExercise();
       }
-    }, 520);
+    }, 500);
   }
 }
 
