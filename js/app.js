@@ -8,6 +8,8 @@ import { UNITS, SHOP_ITEMS, LESSON_META, getAllWords } from './curriculum.js';
 import { renderLeoSVG } from './mascot.js';
 import {
   setupMobileAudioUnlock,
+  preloadAudioTexts,
+  stopActiveSpeech,
   initVoices,
   getEnglishVoices,
   setSoundEnabled,
@@ -609,6 +611,17 @@ function startLesson(unitId, lessonIndex, isHeartPractice = false) {
     ? buildHeartPracticeExercises(state.learnedWords)
     : buildLessonExercises(unit.id, lessonIndex);
 
+  // Precargar todos los MP3 de la misión para reproducción instantánea en móvil
+  const textsToPreload = [];
+  for (const ex of exercises) {
+    if (ex.target?.en) textsToPreload.push(ex.target.en);
+    if (ex.dialogue?.leoPromptEn) textsToPreload.push(ex.dialogue.leoPromptEn);
+    if (ex.dialogue?.answerEn) textsToPreload.push(ex.dialogue.answerEn);
+    for (const opt of ex.audioOptions || []) textsToPreload.push(opt.en);
+    for (const snd of ex.rightSounds || []) textsToPreload.push(snd.en);
+  }
+  preloadAudioTexts(textsToPreload);
+
   activeSession = {
     unit,
     lessonIndex,
@@ -766,13 +779,13 @@ function renderActiveExercise() {
     ${dockHTML}
   `;
 
-  // Auto-reproducir voz de Leo en los retos donde Leo habla primero
+  // Auto-reproducir MP3 de estudio de Leo sin perder la activación táctil en iOS/Android
   if (st.status === 'answering' && !st.autoSpokenOnce) {
     st.autoSpokenOnce = true;
     if (ex.type === 'listen-pic' || ex.type === 'echo-speak') {
-      window.setTimeout(() => speakWord(ex.target.en, false), 180);
+      speakWord(ex.target.en, false);
     } else if (ex.type === 'oral-dialogue') {
-      window.setTimeout(() => speakWord(ex.dialogue.leoPromptEn, false), 180);
+      speakWord(ex.dialogue.leoPromptEn, false);
     }
   }
 }
@@ -1451,13 +1464,13 @@ function populateVoiceSelect() {
   const current = state.settings.voiceURI;
 
   select.innerHTML =
-    '<option value="">Automática (mejor voz de inglés)</option>' +
+    '<option value="">✨ Voz natural de estudio Leo (Recomendada)</option>' +
     voices
       .map(
         (v) =>
           `<option value="${escapeHTML(v.voiceURI)}" ${
             v.voiceURI === current ? 'selected' : ''
-          }>${escapeHTML(v.name)} (${escapeHTML(v.lang)})</option>`
+          }>Voz del dispositivo: ${escapeHTML(v.name)} (${escapeHTML(v.lang)})</option>`
       )
       .join('');
 }
@@ -1617,6 +1630,7 @@ function bindEvents() {
     const choice = quitDialog.returnValue;
     quitDialog.returnValue = '';
     if (choice === 'quit') {
+      stopActiveSpeech();
       if (activeSpeechRecognizer) {
         try {
           activeSpeechRecognizer.abort();

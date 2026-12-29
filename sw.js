@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lucaslingo-oral-v2';
+const CACHE_NAME = 'lucaslingo-oral-v3';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -6,6 +6,7 @@ const PRECACHE_ASSETS = [
   './styles/main.css',
   './js/app.js',
   './js/audio.js',
+  './js/audio-manifest.js',
   './js/curriculum.js',
   './js/exercises.js',
   './js/mascot.js',
@@ -40,7 +41,24 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first con respaldo en caché offline para recibir mejoras al instante y funcionar sin red
+  // Cache-first para los MP3 inmutables con hash en el nombre (latencia 0ms tras primera carga)
+  if (url.pathname.includes('/assets/audio/') && url.pathname.endsWith('.mp3')) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => {
+        if (cached) return cached;
+        return fetch(event.request).then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        });
+      })
+    );
+    return;
+  }
+
+  // Network-first para HTML/JS/CSS con respaldo offline
   event.respondWith(
     fetch(event.request)
       .then((response) => {
@@ -50,6 +68,8 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       })
-      .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./index.html')))
+      .catch(() =>
+        caches.match(event.request).then((cached) => cached || caches.match('./index.html'))
+      )
   );
 });

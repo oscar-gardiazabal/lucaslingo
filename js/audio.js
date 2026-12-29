@@ -1,10 +1,12 @@
 /**
- * Motor 100% ORAL de LucasLingo optimizado para Móvil (iOS Safari y Android Chrome):
- * 1) Desbloqueo táctil automático de AudioContext y Web Speech Synthesis en el primer toque
- * 2) Síntesis de voz inglesa con normalización BCP-47 (evita bug en_GB en Android) y cancelación segura en iOS
- * 3) Reconocimiento de voz infantil con timeout móvil anti-bloqueo y tolerancia fonética de 6 años
- * 4) Grabadora de voz propia compatible con WebM (Android/PC) y MP4/AAC (iPhone/iPad)
+ * Motor 100% ORAL de LucasLingo con audios MP3 reales (Gemini 3.8 Flash TTS · voz Charon):
+ * 1) Reproductor HTML5 persistente desbloqueado para iOS Safari, Android Chrome y Linux Desktop
+ * 2) Modo tortuga 🐢 real mediante playbackRate con preservesPitch (sin deformar el timbre humano)
+ * 3) Precarga instantánea de los MP3 de cada misión para latencia cero en móvil
+ * 4) Efectos musicales Web Audio API, reconocimiento fonético infantil y grabadora de propia voz
  */
+
+import { AUDIO_MANIFEST } from './audio-manifest.js';
 
 let audioCtx = null;
 let soundEnabled = true;
@@ -13,6 +15,38 @@ let cachedVoices = [];
 let activeSpeakStateListener = null;
 let lastRecordedAudioUrl = null;
 let mobileAudioUnlocked = false;
+
+// Instancia persistente única de HTMLAudioElement para mantener la bendición táctil en iOS Safari
+const sharedVoiceAudio = typeof Audio !== 'undefined' ? new Audio() : null;
+if (sharedVoiceAudio) {
+  sharedVoiceAudio.preload = 'auto';
+  sharedVoiceAudio.playsInline = true;
+}
+
+const preloadedUrls = new Set();
+
+function normalizeManifestLookupKey(text) {
+  return String(text || '')
+    .trim()
+    .toLowerCase()
+    .replace(/-/g, ' ')
+    .replace(/\s+/g, ' ');
+}
+
+export function getAudioUrlForText(text) {
+  const key = normalizeManifestLookupKey(text);
+  return AUDIO_MANIFEST[key] || null;
+}
+
+export function preloadAudioTexts(texts = []) {
+  for (const t of texts) {
+    const url = getAudioUrlForText(t);
+    if (url && !preloadedUrls.has(url)) {
+      preloadedUrls.add(url);
+      fetch(url).catch(() => {});
+    }
+  }
+}
 
 function getAudioContext() {
   if (!soundEnabled) return null;
@@ -41,10 +75,25 @@ export function setupMobileAudioUnlock() {
         src.connect(ctx.destination);
         src.start(0);
       }
-      if ('speechSynthesis' in window && !window.speechSynthesis.speaking) {
-        const warm = new SpeechSynthesisUtterance('');
-        warm.volume = 0;
-        window.speechSynthesis.speak(warm);
+      // Bendecir sharedVoiceAudio en el primer gesto si aún no está reproduciendo nada
+      if (sharedVoiceAudio && sharedVoiceAudio.paused && !sharedVoiceAudio.src) {
+        const helloUrl = getAudioUrlForText('Hello');
+        if (helloUrl) {
+          sharedVoiceAudio.muted = true;
+          sharedVoiceAudio.src = helloUrl;
+          const p = sharedVoiceAudio.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => {
+              sharedVoiceAudio.pause();
+              sharedVoiceAudio.currentTime = 0;
+              sharedVoiceAudio.muted = false;
+            }).catch(() => {
+              sharedVoiceAudio.muted = false;
+            });
+          } else {
+            sharedVoiceAudio.muted = false;
+          }
+        }
       }
     } catch {}
     window.removeEventListener('pointerdown', unlock, true);
@@ -64,6 +113,21 @@ export function setPreferredVoiceURI(uri) {
 
 export function onSpeakStateChange(listener) {
   activeSpeakStateListener = listener;
+}
+
+export function stopActiveSpeech() {
+  if (sharedVoiceAudio && !sharedVoiceAudio.paused) {
+    try {
+      sharedVoiceAudio.pause();
+      sharedVoiceAudio.currentTime = 0;
+    } catch {}
+  }
+  if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
+    try {
+      window.speechSynthesis.cancel();
+    } catch {}
+  }
+  if (activeSpeakStateListener) activeSpeakStateListener(false);
 }
 
 function playTone(freq, startOffset, duration, type = 'sine', peakGain = 0.14) {
@@ -167,18 +231,16 @@ function pickBestEnglishVoice() {
   return voices[0];
 }
 
-export function speakEnglish(text, { slow = false, defaultSlow = false, onDone = null } = {}) {
+function speakViaWebSpeechFallback(text, { slow = false, defaultSlow = false, onDone = null } = {}) {
   if (!text || !('speechSynthesis' in window)) {
     if (onDone) onDone();
     return false;
   }
 
   try {
-    // En iOS Safari solo cancelar cuando realmente hay locución en curso
     if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
       window.speechSynthesis.cancel();
     }
-
     const cleanText = String(text).replace(/-/g, ' ');
     const utterance = new SpeechSynthesisUtterance(cleanText);
     const voice = pickBestEnglishVoice();
@@ -210,6 +272,61 @@ export function speakEnglish(text, { slow = false, defaultSlow = false, onDone =
     if (onDone) onDone();
     return false;
   }
+}
+
+/**
+ * Reproduce la voz de estudio MP3 generada con Gemini 3.8 Flash TTS (voz Charon).
+ * Si el usuario eligió explícitamente una voz local del sistema o un texto no está en el manifest,
+ * utiliza Web Speech Synthesis como respaldo.
+ */
+export function speakEnglish(text, { slow = false, defaultSlow = false, onDone = null } = {}) {
+  if (!text) {
+    if (onDone) onDone();
+    return false;
+  }
+
+  stopActiveSpeech();
+
+  const mp3Url = !preferredVoiceURI ? getAudioUrlForText(text) : null;
+
+  if (mp3Url && sharedVoiceAudio) {
+    try {
+      sharedVoiceAudio.muted = false;
+      sharedVoiceAudio.src = mp3Url;
+      sharedVoiceAudio.currentTime = 0;
+
+      if ('preservesPitch' in sharedVoiceAudio) sharedVoiceAudio.preservesPitch = true;
+      if ('mozPreservesPitch' in sharedVoiceAudio) sharedVoiceAudio.mozPreservesPitch = true;
+      if ('webkitPreservesPitch' in sharedVoiceAudio) sharedVoiceAudio.webkitPreservesPitch = true;
+
+      sharedVoiceAudio.playbackRate = slow ? 0.68 : defaultSlow ? 0.84 : 1.0;
+
+      sharedVoiceAudio.onplaying = () => {
+        if (activeSpeakStateListener) activeSpeakStateListener(true);
+      };
+      sharedVoiceAudio.onended = () => {
+        if (activeSpeakStateListener) activeSpeakStateListener(false);
+        if (onDone) onDone();
+      };
+      sharedVoiceAudio.onerror = () => {
+        if (activeSpeakStateListener) activeSpeakStateListener(false);
+        speakViaWebSpeechFallback(text, { slow, defaultSlow, onDone });
+      };
+
+      const playPromise = sharedVoiceAudio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {
+          if (activeSpeakStateListener) activeSpeakStateListener(false);
+          speakViaWebSpeechFallback(text, { slow, defaultSlow, onDone });
+        });
+      }
+      return true;
+    } catch {
+      return speakViaWebSpeechFallback(text, { slow, defaultSlow, onDone });
+    }
+  }
+
+  return speakViaWebSpeechFallback(text, { slow, defaultSlow, onDone });
 }
 
 export function isSpeechRecognitionSupported() {
@@ -397,9 +514,7 @@ export function listenForEnglishWord(
     return null;
   }
 
-  if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
-    window.speechSynthesis.cancel();
-  }
+  stopActiveSpeech();
   playMicStart();
 
   const rec = new SpeechRec();
@@ -506,9 +621,7 @@ export async function recordChildVoiceClip({ durationMs = 2400, onStart, onDone,
     return;
   }
 
-  if ('speechSynthesis' in window && window.speechSynthesis.speaking) {
-    window.speechSynthesis.cancel();
-  }
+  stopActiveSpeech();
 
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
