@@ -393,8 +393,8 @@ h1:focus {
   box-shadow: none;
 }
 
-/* Ilustraciones vectoriales estilo Duolingo en WebP transparente (sin mascota) */
-.duo-card-img {
+/* Ilustraciones vectoriales planas en WebP transparente (sin mascota) */
+.card-spot-img {
   display: block;
   object-fit: contain;
   pointer-events: none;
@@ -403,42 +403,42 @@ h1:focus {
   filter: drop-shadow(0 3px 5px rgba(15, 23, 42, 0.08));
 }
 
-.duo-img-lg {
+.spot-img-lg {
   inline-size: 118px;
   block-size: 118px;
 }
 
-.duo-img-md {
+.spot-img-md {
   inline-size: 92px;
   block-size: 92px;
 }
 
-.options-grid-pictures.has-six .duo-img-md {
+.options-grid-pictures.has-six .spot-img-md {
   inline-size: 76px;
   block-size: 76px;
 }
 
-.duo-img-sm {
+.spot-img-sm {
   inline-size: 76px;
   block-size: 76px;
 }
 
-.duo-img-xs {
+.spot-img-xs {
   inline-size: 46px;
   block-size: 46px;
 }
 
-.duo-img-slot {
+.spot-img-slot {
   inline-size: 46px;
   block-size: 46px;
 }
 
-.duo-img-unit {
+.spot-img-unit {
   inline-size: 38px;
   block-size: 38px;
 }
 
-.duo-img-inline {
+.spot-img-inline {
   display: inline-block;
   inline-size: 26px;
   block-size: 26px;
@@ -446,14 +446,14 @@ h1:focus {
   margin-inline-end: 4px;
 }
 
-.duo-img-pair-wrap {
+.spot-img-pair-wrap {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
 }
 
-.duo-img-pair {
+.spot-img-pair {
   inline-size: 60px;
   block-size: 60px;
 }
@@ -959,7 +959,7 @@ body.in-lesson .app-main:has(.lesson-bottom-dock) {
   flex: 1;
 }
 
-.duo-progress {
+.lesson-progress-bar {
   appearance: none;
   inline-size: 100%;
   block-size: 16px;
@@ -969,18 +969,18 @@ body.in-lesson .app-main:has(.lesson-bottom-dock) {
   background: #DCE6F4;
 }
 
-.duo-progress::-webkit-progress-bar {
+.lesson-progress-bar::-webkit-progress-bar {
   background: #DCE6F4;
   border-radius: var(--radius-pill);
 }
 
-.duo-progress::-webkit-progress-value {
+.lesson-progress-bar::-webkit-progress-value {
   background: var(--green-600);
   border-radius: var(--radius-pill);
   transition: inline-size 0.3s ease;
 }
 
-.duo-progress::-moz-progress-bar {
+.lesson-progress-bar::-moz-progress-bar {
   background: var(--green-600);
   border-radius: var(--radius-pill);
 }

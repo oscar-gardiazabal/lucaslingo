@@ -1,5 +1,5 @@
 /**
- * Manifiesto de ilustraciones estilo Duolingo en WebP con fondo transparente (independientes de mascota).
+ * Manifiesto de ilustraciones vectoriales planas en WebP con fondo transparente (independientes de mascota).
  */
 export const CARD_IMAGES = {
   "hello": "./assets/cards/hello.webp",

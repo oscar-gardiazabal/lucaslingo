@@ -1,23 +1,23 @@
 /**
- * Sistema vectorial de Mascotas Independientes (Búho, León, Panda, Zorro y Robot).
- * Todas las mascotas comparten la misma rejilla geométrica (200x200) para soportar
- * los 5 estados emocionales y los 8 accesorios equipables del armario.
+ * Sistema vectorial de Mascotas Independientes (Panda, Zorro, Perrito, León y Robot).
+ * Todas las mascotas son diseños geométricos originales que comparten la misma rejilla (200x200)
+ * para soportar los 5 estados emocionales y los 8 accesorios equipables del armario.
  */
 
 export const MASCOTS = [
-  { id: 'owl', name: 'Búho', emoji: '🦉' },
-  { id: 'lion', name: 'León', emoji: '🦁' },
   { id: 'panda', name: 'Panda', emoji: '🐼' },
   { id: 'fox', name: 'Zorro', emoji: '🦊' },
+  { id: 'puppy', name: 'Perrito', emoji: '🐶' },
+  { id: 'lion', name: 'León', emoji: '🦁' },
   { id: 'robot', name: 'Robot', emoji: '🤖' },
 ];
 
-export function getMascotMeta(mascotId = 'owl') {
+export function getMascotMeta(mascotId = 'panda') {
   return MASCOTS.find((m) => m.id === mascotId) || MASCOTS[0];
 }
 
 export function renderMascotSVG({
-  mascot = 'owl',
+  mascot = 'panda',
   mood = 'happy',
   accessory = 'none',
   size = 88,
@@ -33,12 +33,12 @@ export function renderMascotSVG({
   const accessoryMarkup = getAccessoryMarkup(accessory);
   let bodyMarkup = '';
 
-  if (meta.id === 'owl') {
-    bodyMarkup = renderOwlBody(mood);
-  } else if (meta.id === 'panda') {
+  if (meta.id === 'panda') {
     bodyMarkup = renderPandaBody(mood);
   } else if (meta.id === 'fox') {
     bodyMarkup = renderFoxBody(mood);
+  } else if (meta.id === 'puppy') {
+    bodyMarkup = renderPuppyBody(mood);
   } else if (meta.id === 'robot') {
     bodyMarkup = renderRobotBody(mood);
   } else {
@@ -59,38 +59,79 @@ export function renderLeoSVG(opts = {}) {
   return renderMascotSVG({ mascot: 'lion', ...opts });
 }
 
-/* 1) Búho verde estilo Duolingo */
-function renderOwlBody(mood) {
-  const eyes = getEyesMarkup(mood, { pupilColor: '#1E293B', radius: 8 });
-  const beakOpen =
-    mood === 'excited' || mood === 'cheering'
-      ? `<path d="M90 112 L110 112 L100 130 Z" fill="#D97706"/>
-         <path d="M91 110 Q100 104 109 110 L100 121 Z" fill="#FFC800"/>`
-      : `<path d="M90 111 Q100 105 110 111 L100 124 Z" fill="#FF9600"/>`;
-
+/* 1) Panda geométrico */
+function renderPandaBody(mood) {
+  const eyes = getEyesMarkup(mood, { pupilColor: '#FFFFFF', highlightColor: '#38BDF8', darkBg: true });
+  const mouth = getMouthMarkup(mood, '#1E293B');
   return `
-    <!-- Penachos superiores y alas laterales -->
-    <path d="M52 72 L42 46 L74 60 Z" fill="#46A302"/>
-    <path d="M148 72 L158 46 L126 60 Z" fill="#46A302"/>
-    <ellipse cx="44" cy="122" rx="14" ry="26" fill="#46A302" transform="rotate(14 44 122)"/>
-    <ellipse cx="156" cy="122" rx="14" ry="26" fill="#46A302" transform="rotate(-14 156 122)"/>
-    <!-- Cuerpo/cabeza redondeada -->
-    <rect x="48" y="54" width="104" height="110" rx="50" fill="#58CC02"/>
-    <!-- Pecho claro -->
-    <ellipse cx="100" cy="142" rx="34" ry="20" fill="#89E219"/>
-    <!-- Antifaz ocular claro -->
-    <circle cx="80" cy="95" r="22" fill="#ECFCCB"/>
-    <circle cx="120" cy="95" r="22" fill="#ECFCCB"/>
-    <circle cx="80" cy="95" r="16" fill="#FFFFFF"/>
-    <circle cx="120" cy="95" r="16" fill="#FFFFFF"/>
+    <!-- Orejas redondas negras -->
+    <circle cx="56" cy="62" r="20" fill="#1E293B"/>
+    <circle cx="56" cy="62" r="9" fill="#475569"/>
+    <circle cx="144" cy="62" r="20" fill="#1E293B"/>
+    <circle cx="144" cy="62" r="9" fill="#475569"/>
+    <!-- Cabeza blanca con borde suave -->
+    <rect x="46" y="56" width="108" height="102" rx="50" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="4"/>
+    <!-- Parches oculares -->
+    <ellipse cx="78" cy="96" rx="16" ry="19" fill="#1E293B" transform="rotate(-12 78 96)"/>
+    <ellipse cx="122" cy="96" rx="16" ry="19" fill="#1E293B" transform="rotate(12 122 96)"/>
     ${eyes}
-    <ellipse cx="62" cy="115" rx="6.5" ry="4" fill="#FB7185" opacity="0.45"/>
-    <ellipse cx="138" cy="115" rx="6.5" ry="4" fill="#FB7185" opacity="0.45"/>
-    ${beakOpen}
+    <!-- Mejillas -->
+    <ellipse cx="64" cy="118" rx="8" ry="5" fill="#FB7185" opacity="0.55"/>
+    <ellipse cx="136" cy="118" rx="8" ry="5" fill="#FB7185" opacity="0.55"/>
+    <!-- Nariz -->
+    <ellipse cx="100" cy="113" rx="9" ry="6.5" fill="#1E293B"/>
+    ${mouth}
   `;
 }
 
-/* 2) León dorado */
+/* 2) Zorro naranja */
+function renderFoxBody(mood) {
+  const eyes = getEyesMarkup(mood);
+  const mouth = getMouthMarkup(mood, '#7C2D12');
+  return `
+    <!-- Orejas puntiagudas -->
+    <polygon points="48,86 42,36 84,60" fill="#EA580C"/>
+    <polygon points="54,78 49,47 76,62" fill="#FEF3C7"/>
+    <polygon points="152,86 158,36 116,60" fill="#EA580C"/>
+    <polygon points="146,78 151,47 124,62" fill="#FEF3C7"/>
+    <!-- Cara naranja -->
+    <ellipse cx="100" cy="108" rx="54" ry="48" fill="#FF7A00"/>
+    <!-- Mejillas blancas de zorro -->
+    <path d="M47 112 Q74 102 100 120 Q126 102 153 112 Q144 156 100 156 Q56 156 47 112 Z" fill="#FFFBEB"/>
+    <ellipse cx="68" cy="118" rx="7" ry="4.5" fill="#FB7185" opacity="0.5"/>
+    <ellipse cx="132" cy="118" rx="7" ry="4.5" fill="#FB7185" opacity="0.5"/>
+    ${eyes}
+    <circle cx="100" cy="115" r="7.5" fill="#1E293B"/>
+    ${mouth}
+  `;
+}
+
+/* 3) Perrito caramelo con orejas caídas */
+function renderPuppyBody(mood) {
+  const eyes = getEyesMarkup(mood);
+  const mouth = getMouthMarkup(mood, '#78350F');
+  return `
+    <!-- Orejas caídas de perrito -->
+    <ellipse cx="46" cy="102" rx="15" ry="32" fill="#92400E" transform="rotate(14 46 102)"/>
+    <ellipse cx="154" cy="102" rx="15" ry="32" fill="#92400E" transform="rotate(-14 154 102)"/>
+    <!-- Cabeza caramelo suave -->
+    <rect x="48" y="56" width="104" height="100" rx="48" fill="#FDE68A" stroke="#D97706" stroke-width="4"/>
+    <!-- Manchita dulce en un ojo -->
+    <circle cx="79" cy="95" r="18" fill="#D97706" opacity="0.34"/>
+    <!-- Hocico crema -->
+    <ellipse cx="100" cy="123" rx="26" ry="19" fill="#FFFBEB"/>
+    ${eyes}
+    <!-- Mejillas -->
+    <ellipse cx="65" cy="117" rx="7.5" ry="4.5" fill="#FB7185" opacity="0.5"/>
+    <ellipse cx="135" cy="117" rx="7.5" ry="4.5" fill="#FB7185" opacity="0.5"/>
+    <!-- Nariz brillante -->
+    <ellipse cx="100" cy="113" rx="9.5" ry="7" fill="#451A03"/>
+    <circle cx="97" cy="111" r="2.2" fill="#FFFFFF" opacity="0.85"/>
+    ${mouth}
+  `;
+}
+
+/* 4) León dorado */
 function renderLionBody(mood) {
   const eyes = getEyesMarkup(mood);
   const mouth = getMouthMarkup(mood, '#78350F');
@@ -124,53 +165,6 @@ function renderLionBody(mood) {
     ${cheeks}
     ${eyes}
     <path d="M91 111 Q100 107 109 111 L100 121 Z" fill="#78350F"/>
-    ${mouth}
-  `;
-}
-
-/* 3) Panda geométrico */
-function renderPandaBody(mood) {
-  const eyes = getEyesMarkup(mood, { pupilColor: '#FFFFFF', highlightColor: '#38BDF8', darkBg: true });
-  const mouth = getMouthMarkup(mood, '#1E293B');
-  return `
-    <!-- Orejas redondas negras -->
-    <circle cx="56" cy="62" r="20" fill="#1E293B"/>
-    <circle cx="56" cy="62" r="9" fill="#475569"/>
-    <circle cx="144" cy="62" r="20" fill="#1E293B"/>
-    <circle cx="144" cy="62" r="9" fill="#475569"/>
-    <!-- Cabeza blanca con borde suave -->
-    <rect x="46" y="56" width="108" height="102" rx="50" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="4"/>
-    <!-- Parches oculares -->
-    <ellipse cx="78" cy="96" rx="16" ry="19" fill="#1E293B" transform="rotate(-12 78 96)"/>
-    <ellipse cx="122" cy="96" rx="16" ry="19" fill="#1E293B" transform="rotate(12 122 96)"/>
-    ${eyes}
-    <!-- Mejillas -->
-    <ellipse cx="64" cy="118" rx="8" ry="5" fill="#FB7185" opacity="0.55"/>
-    <ellipse cx="136" cy="118" rx="8" ry="5" fill="#FB7185" opacity="0.55"/>
-    <!-- Nariz -->
-    <ellipse cx="100" cy="113" rx="9" ry="6.5" fill="#1E293B"/>
-    ${mouth}
-  `;
-}
-
-/* 4) Zorro naranja */
-function renderFoxBody(mood) {
-  const eyes = getEyesMarkup(mood);
-  const mouth = getMouthMarkup(mood, '#7C2D12');
-  return `
-    <!-- Orejas puntiagudas -->
-    <polygon points="48,86 42,36 84,60" fill="#EA580C"/>
-    <polygon points="54,78 49,47 76,62" fill="#FEF3C7"/>
-    <polygon points="152,86 158,36 116,60" fill="#EA580C"/>
-    <polygon points="146,78 151,47 124,62" fill="#FEF3C7"/>
-    <!-- Cara naranja -->
-    <ellipse cx="100" cy="108" rx="54" ry="48" fill="#FF7A00"/>
-    <!-- Mejillas blancas de zorro -->
-    <path d="M47 112 Q74 102 100 120 Q126 102 153 112 Q144 156 100 156 Q56 156 47 112 Z" fill="#FFFBEB"/>
-    <ellipse cx="68" cy="118" rx="7" ry="4.5" fill="#FB7185" opacity="0.5"/>
-    <ellipse cx="132" cy="118" rx="7" ry="4.5" fill="#FB7185" opacity="0.5"/>
-    ${eyes}
-    <circle cx="100" cy="115" r="7.5" fill="#1E293B"/>
     ${mouth}
   `;
 }

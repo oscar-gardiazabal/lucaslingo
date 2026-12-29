@@ -23,7 +23,7 @@ if (sharedVoiceAudio) {
   sharedVoiceAudio.playsInline = true;
 }
 
-// Instancia persistente de HTMLAudioElement para efectos musicales tipo Duolingo (suena en iOS incluso con pestaña de silencio)
+// Instancia persistente de HTMLAudioElement para efectos musicales (suena en iOS incluso con pestaña de silencio)
 const SFX_URLS = {
   correct: './assets/audio/sfx-correct.mp3',
   match: './assets/audio/sfx-match.mp3',
@@ -244,7 +244,7 @@ export function playMatch() {
 }
 
 /**
- * Sonido de acierto estilo Duolingo ("ba-DING!"): tercera mayor ascendente F#5 -> A#5 con brillo armónico.
+ * Sonido musical de acierto: tercera mayor ascendente F#5 -> A#5 con brillo armónico.
  */
 export function playCorrect() {
   stopActiveSpeech();

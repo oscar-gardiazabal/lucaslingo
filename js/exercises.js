@@ -1,6 +1,6 @@
 /**
  * Generador 100% ORAL multinivel (Niveles 1 a 4) para Habla Inglés.
- * Todas las tarjetas visuales incluyen SIEMPRE su ilustración estilo Duolingo + palabra escrita.
+ * Todas las tarjetas visuales incluyen SIEMPRE su ilustración + palabra escrita.
  *
  * Dinámicas orales disponibles según el nivel de dificultad:
  * 1) listen-pic:          Escucha y elige la tarjeta (4 opciones en N1; 6 opciones y sin pista escrita previa en N2-N4)

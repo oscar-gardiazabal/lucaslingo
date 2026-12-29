@@ -1,5 +1,5 @@
 /**
- * Controlador principal de Habla Inglés · Interfaz Minimalista, Ilustraciones estilo Duolingo
+ * Controlador principal de Habla Inglés · Interfaz Minimalista, Ilustraciones vectoriales
  * con fondo transparente (independientes de mascota) y Mascota Guía Intercambiable.
  * - Desbloqueo secuencial estricto de misiones, unidades y niveles de dificultad (1 → 4).
  * - Audios a la izquierda y significados a la derecha en ejercicios de unir parejas.
@@ -52,7 +52,7 @@ function getTodayISO() {
 
 function createDefaultState() {
   return {
-    mascotId: 'owl',
+    mascotId: 'panda',
     difficultyLevel: 1,
     xp: 0,
     dailyXp: 0,
@@ -86,7 +86,7 @@ let studioFeedbackByWord = {};
 let isMascotSpeaking = false;
 
 /* ==========================================================================
-   Ilustraciones estilo Duolingo en WebP transparente (100% independientes de mascota)
+   Ilustraciones vectoriales planas en WebP transparente (100% independientes de mascota)
    ========================================================================== */
 
 function getCardImageUrl(item) {
@@ -96,7 +96,7 @@ function getCardImageUrl(item) {
   return (key && CARD_IMAGES[key]) || null;
 }
 
-function renderCardVisual(item, sizeClass = 'duo-img-md', { lazy = false } = {}) {
+function renderCardVisual(item, sizeClass = 'spot-img-md', { lazy = false } = {}) {
   if (!item) return '';
   const lazyAttr = lazy ? ' loading="lazy"' : '';
 
@@ -104,24 +104,24 @@ function renderCardVisual(item, sizeClass = 'duo-img-md', { lazy = false } = {})
     const validUrls = item.imageIds.map((id) => CARD_IMAGES[id]).filter(Boolean);
     if (validUrls.length > 1) {
       return `
-        <span class="duo-img-pair-wrap" aria-hidden="true">
+        <span class="spot-img-pair-wrap" aria-hidden="true">
           ${validUrls
             .map(
               (src) =>
-                `<img src="${src}" alt="" width="192" height="192" class="duo-card-img duo-img-pair" decoding="async"${lazyAttr}>`
+                `<img src="${src}" alt="" width="192" height="192" class="card-spot-img spot-img-pair" decoding="async"${lazyAttr}>`
             )
             .join('')}
         </span>
       `;
     }
     if (validUrls.length === 1) {
-      return `<img src="${validUrls[0]}" alt="" width="192" height="192" class="duo-card-img ${sizeClass}" decoding="async"${lazyAttr} aria-hidden="true">`;
+      return `<img src="${validUrls[0]}" alt="" width="192" height="192" class="card-spot-img ${sizeClass}" decoding="async"${lazyAttr} aria-hidden="true">`;
     }
   }
 
   const url = getCardImageUrl(item);
   if (url) {
-    return `<img src="${url}" alt="" width="192" height="192" class="duo-card-img ${sizeClass}" decoding="async"${lazyAttr} aria-hidden="true">`;
+    return `<img src="${url}" alt="" width="192" height="192" class="card-spot-img ${sizeClass}" decoding="async"${lazyAttr} aria-hidden="true">`;
   }
   return `<span aria-hidden="true">${escapeHTML(item.emoji || item.icon || '')}</span>`;
 }
@@ -254,7 +254,7 @@ function loadState() {
     delete merged.learnerName;
 
     if (!MASCOTS.some((m) => m.id === merged.mascotId)) {
-      merged.mascotId = 'owl';
+      merged.mascotId = 'panda';
     }
 
     if (merged.lastPlayDate && merged.lastPlayDate !== getTodayISO()) {
@@ -647,7 +647,7 @@ function renderLearnView() {
       <section class="unit-section ${!unitUnlocked ? 'is-unit-locked' : ''}">
         <div class="unit-banner ${bannerStateClass}">
           <div class="unit-banner-info">
-            <span class="unit-big-emoji" aria-hidden="true">${renderCardVisual(unit, 'duo-img-unit')}</span>
+            <span class="unit-big-emoji" aria-hidden="true">${renderCardVisual(unit, 'spot-img-unit')}</span>
             <h2 class="unit-heading">${unit.number}. ${escapeHTML(unit.title)}</h2>
           </div>
           <span class="unit-progress-pill">${progressPillHTML}</span>
@@ -696,7 +696,7 @@ function renderWordsView() {
     const unlocked = state.unlockedStickers.includes(unit.sticker.id);
     return `
       <div class="sticker-slot ${unlocked ? 'is-unlocked' : ''}">
-        <span class="sticker-emoji" aria-hidden="true">${renderCardVisual(unit, 'duo-img-xs', { lazy: true })}</span>
+        <span class="sticker-emoji" aria-hidden="true">${renderCardVisual(unit, 'spot-img-xs', { lazy: true })}</span>
         <span class="sticker-name">${escapeHTML(unit.sticker.name)}</span>
       </div>
     `;
@@ -732,7 +732,7 @@ function renderWordsView() {
         <article class="vocab-card ${spoken ? 'is-spoken' : ''}">
           ${spoken ? `<span class="spoken-star-badge" aria-label="Pronunciada">✓</span>` : ''}
           <div class="vocab-visual" aria-hidden="true">
-            ${renderCardVisual(word, 'duo-img-sm', { lazy: true })}
+            ${renderCardVisual(word, 'spot-img-sm', { lazy: true })}
           </div>
           <div class="word-en-title" lang="en">${escapeHTML(word.en)}</div>
           <div class="word-phonetic">/${escapeHTML(word.phonetic)}/</div>
@@ -885,7 +885,7 @@ function renderShopView() {
 }
 
 /* ==========================================================================
-   Vista 4: Pantallas de Ejercicio Minimalistas con Ilustraciones estilo Duolingo
+   Vista 4: Pantallas de Ejercicio Minimalistas con Ilustraciones Transparentes
    ========================================================================== */
 
 function startLesson(unitId, lessonIndex, isHeartPractice = false) {
@@ -1042,7 +1042,7 @@ function renderActiveExercise() {
       </button>
       <div class="lesson-progress-wrap">
         <progress
-          class="duo-progress"
+          class="lesson-progress-bar"
           value="${completedSteps}"
           max="${totalSteps}"
           aria-label="Progreso: ${completedSteps + 1} de ${totalSteps}"
@@ -1082,7 +1082,7 @@ function renderActiveExercise() {
   }
 }
 
-/* 1) Escucha y elige (siempre con ilustración estilo Duolingo + palabra escrita) */
+/* 1) Escucha y elige (siempre con ilustración + palabra escrita) */
 function renderListenPicBody(ex, st) {
   const mascotMood =
     st.status === 'correct' ? 'cheering' : st.status === 'encourage' ? 'encouraging' : 'happy';
@@ -1112,7 +1112,7 @@ function renderListenPicBody(ex, st) {
           aria-pressed="${selected}"
         >
           <span class="option-illustration" aria-hidden="true">
-            ${renderCardVisual(opt, 'duo-img-md')}
+            ${renderCardVisual(opt, 'spot-img-md')}
           </span>
           <span class="option-written-label">${escapeHTML(opt.es)}</span>
           ${
@@ -1175,7 +1175,7 @@ function renderPickSoundBody(ex, st) {
   return `
     <div class="oral-scene-stage">
       <div class="scene-giant-emoji" aria-hidden="true">
-        ${renderCardVisual(ex.target, 'duo-img-lg')}
+        ${renderCardVisual(ex.target, 'spot-img-lg')}
       </div>
       <p class="scene-situation-es">${escapeHTML(ex.target.es)}</p>
     </div>
@@ -1227,7 +1227,7 @@ function renderEchoSpeakBody(ex, st) {
     ${renderMascotSpeakerRow(ex.target.en, '', 'excited')}
     <div class="oral-scene-stage">
       <div class="scene-giant-emoji" aria-hidden="true">
-        ${renderCardVisual(ex.target, 'duo-img-lg')}
+        ${renderCardVisual(ex.target, 'spot-img-lg')}
       </div>
       <p class="scene-written-en" lang="en">${escapeHTML(ex.target.en)}</p>
       <p class="scene-situation-es">${escapeHTML(ex.target.es)}</p>
@@ -1241,7 +1241,7 @@ function renderPicSpeakBody(ex, st) {
   return `
     <div class="oral-scene-stage">
       <div class="scene-giant-emoji" aria-hidden="true">
-        ${renderCardVisual(ex.target, 'duo-img-lg')}
+        ${renderCardVisual(ex.target, 'spot-img-lg')}
       </div>
       <p class="scene-situation-es">${escapeHTML(ex.target.es)}</p>
       ${
@@ -1263,7 +1263,7 @@ function renderOralDialogueBody(ex, st) {
     ${renderMascotSpeakerRow(d.leoPromptEn, showPromptText ? d.leoPromptEn : '', 'happy')}
     <div class="oral-scene-stage">
       <div class="scene-giant-emoji" aria-hidden="true">
-        ${renderCardVisual(d, 'duo-img-lg')}
+        ${renderCardVisual(d, 'spot-img-lg')}
       </div>
       <p class="scene-situation-es">${escapeHTML(d.situationEs)}</p>
       ${
@@ -1325,7 +1325,7 @@ function renderAudioPairsBody(ex, st) {
           aria-pressed="${active}"
         >
           ${matched ? `<span class="pair-check-mark" aria-hidden="true">✓</span>` : ''}
-          <span class="pair-pic-emoji" aria-hidden="true">${renderCardVisual(pic, 'duo-img-xs')}</span>
+          <span class="pair-pic-emoji" aria-hidden="true">${renderCardVisual(pic, 'spot-img-xs')}</span>
           <span class="pair-written-label">${escapeHTML(pic.es)}</span>
         </button>
       `;
@@ -1361,7 +1361,7 @@ function renderAudioSequenceBody(ex, st) {
           ${st.status !== 'answering' ? 'disabled' : ''}
           aria-label="Quitar ${escapeHTML(item.es)}"
         >
-          <span class="sequence-slot-emoji" aria-hidden="true">${renderCardVisual(item, 'duo-img-slot')}</span>
+          <span class="sequence-slot-emoji" aria-hidden="true">${renderCardVisual(item, 'spot-img-slot')}</span>
           <span class="sequence-slot-label">${escapeHTML(item.es)}</span>
         </button>
       `;
@@ -1381,7 +1381,7 @@ function renderAudioSequenceBody(ex, st) {
           ${isUsed || isFull || st.status !== 'answering' ? 'disabled' : ''}
         >
           <span class="option-illustration" aria-hidden="true">
-            ${renderCardVisual(card, 'duo-img-md')}
+            ${renderCardVisual(card, 'spot-img-md')}
           </span>
           <span class="option-written-label">${escapeHTML(card.es)}</span>
         </button>
@@ -1418,7 +1418,7 @@ function renderStoryComprehensionBody(ex, st) {
           aria-pressed="${selected}"
         >
           <span class="option-illustration" aria-hidden="true">
-            ${renderCardVisual(opt, 'duo-img-md')}
+            ${renderCardVisual(opt, 'spot-img-md')}
           </span>
           <span class="option-written-label">${escapeHTML(opt.es)}</span>
         </button>
@@ -1521,7 +1521,7 @@ function evaluateCurrentStep() {
   if (ex.type === 'listen-pic' || ex.type === 'pick-sound') {
     correct = st.selectedOptionId === ex.target.id;
     spokenEn = ex.target.en;
-    detailHTML = `${renderCardVisual(ex.target, 'duo-img-inline')} ${escapeHTML(
+    detailHTML = `${renderCardVisual(ex.target, 'spot-img-inline')} ${escapeHTML(
       ex.target.es
     )} = <strong lang="en">${escapeHTML(ex.target.en)}</strong>`;
     activeSession.practicedWordIds.add(ex.target.id);
@@ -1542,7 +1542,7 @@ function evaluateCurrentStep() {
   } else if (ex.type === 'story-comprehension') {
     correct = st.selectedOptionId === ex.correctOption.id;
     spokenEn = ex.storyEn;
-    detailHTML = `${renderCardVisual(ex.correctOption, 'duo-img-inline')} ${escapeHTML(
+    detailHTML = `${renderCardVisual(ex.correctOption, 'spot-img-inline')} ${escapeHTML(
       ex.correctOption.es
     )}`;
   }
@@ -1717,12 +1717,12 @@ function handleChestTap(unitId) {
   speakWord(unit.sticker.en, false);
   iconEl.innerHTML = `<span style="display:inline-flex;justify-content:center;">${renderCardVisual(
     unit,
-    'duo-img-md'
+    'spot-img-md'
   )}</span>`;
   titleEl.textContent = '¡Cofre Abierto!';
   descEl.textContent = unit.sticker.name;
   badgesEl.innerHTML = `
-    <span class="reward-pill">${renderCardVisual(unit, 'duo-img-inline')} ${escapeHTML(
+    <span class="reward-pill">${renderCardVisual(unit, 'spot-img-inline')} ${escapeHTML(
     unit.sticker.name
   )}</span>
     ${firstOpen ? `<span class="reward-pill">💎 +${chestGemBonus}</span>` : ''}
