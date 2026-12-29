@@ -347,9 +347,9 @@ function openLessonToolsDialog() {
   const audioText =
     ex.target?.en || ex.sequenceEn || ex.storyEn || ex.dialogue?.leoPromptEn || '';
   const hintAnswer = ex.target?.en || ex.dialogue?.answerEn || '';
-  const canRecordSelf =
-    isVoicePlaybackRecorderSupported() &&
-    (ex.type === 'echo-speak' || ex.type === 'pic-speak' || ex.type === 'oral-dialogue');
+  const isSpeakingEx =
+    ex.type === 'echo-speak' || ex.type === 'pic-speak' || ex.type === 'oral-dialogue';
+  const canRecordSelf = isVoicePlaybackRecorderSupported() && isSpeakingEx;
 
   const actions = [];
 
@@ -397,6 +397,14 @@ function openLessonToolsDialog() {
     actions.push(`
       <button type="button" class="btn-3d btn-secondary btn-sm" id="tool-play-self-btn">
         🔁 Oír mi grabación
+      </button>
+    `);
+  }
+
+  if (isSpeakingEx && st.status === 'answering') {
+    actions.push(`
+      <button type="button" class="btn-3d btn-secondary btn-sm" id="tool-cant-speak-btn">
+        🤫 No puedo hablar ahora
       </button>
     `);
   }
@@ -1070,7 +1078,7 @@ function renderPickSoundBody(ex, st) {
   `;
 }
 
-/* Control de Micrófono Limpio: 1 solo botón principal + enlace discreto */
+/* Control de Micrófono Limpio: únicamente el botón Hablar (respaldo solo si el navegador no soporta voz) */
 function renderMicControlsHTML(st) {
   const micSupported = isSpeechRecognitionSupported();
 
@@ -1088,18 +1096,19 @@ function renderMicControlsHTML(st) {
               ${st.isListeningMic ? '🎙️ Escuchando...' : '🎙️ Hablar'}
             </button>
           `
-          : ''
-      }
-      ${st.micFeedback ? `<p class="mic-live-status">${escapeHTML(st.micFeedback)}</p>` : ''}
-      ${
-        st.status === 'answering'
-          ? `
-            <button type="button" class="quiet-skip-speak-btn" id="manual-spoken-btn">
-              Ya lo dije en voz alta →
+          : `
+            <p class="mic-live-status">Tu navegador no incluye reconocimiento de voz</p>
+            <button
+              type="button"
+              class="btn-3d btn-secondary mic-hero-btn"
+              id="cant-speak-fallback-btn"
+              ${st.status !== 'answering' ? 'disabled' : ''}
+            >
+              🤫 No puedo hablar ahora
             </button>
           `
-          : ''
       }
+      ${st.micFeedback ? `<p class="mic-live-status">${escapeHTML(st.micFeedback)}</p>` : ''}
     </div>
   `;
 }
@@ -1820,6 +1829,14 @@ function bindEvents() {
     if (e.target.closest('#tool-play-self-btn')) {
       dlg.close();
       playRecordedChildClip();
+      return;
+    }
+
+    if (e.target.closest('#tool-cant-speak-btn')) {
+      dlg.close();
+      stopActiveSpeech();
+      playTap();
+      advanceLessonStep();
     }
   });
 
@@ -2176,9 +2193,10 @@ function handleMainClick(e) {
     return;
   }
 
-  if (e.target.closest('#manual-spoken-btn')) {
-    st.spokenSuccess = true;
-    evaluateCurrentStep();
+  if (e.target.closest('#cant-speak-fallback-btn')) {
+    stopActiveSpeech();
+    playTap();
+    advanceLessonStep();
     return;
   }
 
@@ -2212,7 +2230,7 @@ function handleMainClick(e) {
       },
       onError: () => {
         st.isListeningMic = false;
-        st.micFeedback = 'Sin micro · pulsa "Ya lo dije" abajo';
+        st.micFeedback = 'No se pudo activar el micrófono · abre ⋯ arriba si no puedes hablar';
         renderActiveExercise();
       },
       onEnd: () => {
