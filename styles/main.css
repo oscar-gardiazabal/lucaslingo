@@ -124,6 +124,19 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 
+body.uppercase-mode .written-word,
+body.uppercase-mode .word-es,
+body.uppercase-mode .word-en-title,
+body.uppercase-mode .option-written-label,
+body.uppercase-mode .option-en-sub,
+body.uppercase-mode .scene-written-en,
+body.uppercase-mode .scene-situation-es,
+body.uppercase-mode .bubble-written-en,
+body.uppercase-mode .pair-written-label {
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
 .app-header {
   position: sticky;
   inset-block-start: 0;
@@ -892,6 +905,14 @@ button {
   border: 3px solid rgba(15, 23, 42, 0.16);
 }
 
+.word-en-title {
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: var(--ink-900);
+  line-height: 1.15;
+}
+
 .word-phonetic {
   font-size: 0.88rem;
   font-weight: 800;
@@ -1266,12 +1287,49 @@ body.in-lesson .app-main {
 }
 
 .option-illustration {
-  font-size: 3.9rem;
+  font-size: 3.3rem;
   line-height: 1.05;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
+}
+
+.option-written-label {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: var(--ink-900);
+  line-height: 1.2;
+}
+
+.option-en-sub {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--green-700);
+}
+
+.bubble-written-en {
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.scene-written-en {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 700;
+  color: var(--blue-700);
+}
+
+.pair-written-label {
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  font-weight: 700;
+  text-align: start;
+  line-height: 1.15;
 }
 
 .number-pips {

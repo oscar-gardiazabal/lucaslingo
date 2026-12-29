@@ -59,7 +59,7 @@ function createDefaultState() {
     learnedWords: [],
     spokenWords: [],
     settings: {
-      pureOralMode: true, // Oculta palabras escritas en inglés durante las misiones
+      uppercase: false,
       slowDefault: false,
       soundFx: true,
       voiceURI: '',
@@ -127,6 +127,7 @@ function speakWord(text, forceSlow = false) {
 }
 
 function applyGlobalSettingsToDOM() {
+  document.body.classList.toggle('uppercase-mode', Boolean(state.settings.uppercase));
   setSoundEnabled(state.settings.soundFx);
   setPreferredVoiceURI(state.settings.voiceURI);
 
@@ -337,7 +338,7 @@ function renderLearnView() {
             ¡Escucha y habla en inglés, ${escapeHTML(state.learnerName)}!
           </h1>
           <p class="hero-subtitle">
-            Sin leer ni escribir: solo dibujos, súper oído y tu voz con Leo · ${completedCount} de ${totalLessons} misiones
+            Entrena tu oído y tu voz con dibujos y palabras claras · ${completedCount} de ${totalLessons} misiones
           </p>
         </div>
       </div>
@@ -426,13 +427,9 @@ function renderWordsView() {
             <span>${word.emoji}</span>
             ${swatchHTML}
           </div>
+          <div class="word-en-title" lang="en">${escapeHTML(word.en)}</div>
           <div class="word-phonetic">Suena: /${escapeHTML(word.phonetic)}/</div>
           <div class="word-es">${escapeHTML(word.es)}</div>
-          ${
-            !state.settings.pureOralMode
-              ? `<div class="word-en-sub" lang="en">${escapeHTML(word.en)}</div>`
-              : ''
-          }
           <div class="vocab-audio-btns">
             <button
               type="button"
@@ -790,7 +787,7 @@ function renderActiveExercise() {
   }
 }
 
-/* 1) Súper Oído: Escucha a Leo y toca uno de los 4 dibujos puros (sin texto escrito) */
+/* 1) Súper Oído: Escucha a Leo y elige la tarjeta (siempre con dibujo + palabra escrita) */
 function renderListenPicBody(ex, st) {
   const leoMood =
     st.status === 'correct' ? 'cheering' : st.status === 'encourage' ? 'encouraging' : 'happy';
@@ -810,13 +807,18 @@ function renderListenPicBody(ex, st) {
           class="picture-option-btn ${statusClass}"
           data-pick-option="${opt.id}"
           ${st.status !== 'answering' ? 'disabled' : ''}
-          aria-label="Dibujo: ${escapeHTML(opt.es)}"
           aria-pressed="${selected}"
         >
           <span class="option-illustration" aria-hidden="true">
             <span>${opt.emoji}</span>
             ${renderIllustrationExtras(opt)}
           </span>
+          <span class="option-written-label">${escapeHTML(opt.es)}</span>
+          ${
+            st.status !== 'answering'
+              ? `<span class="option-en-sub" lang="en">${escapeHTML(opt.en)}</span>`
+              : ''
+          }
         </button>
       `;
     })
@@ -828,21 +830,22 @@ function renderListenPicBody(ex, st) {
         ${renderLeoSVG({ mood: leoMood, accessory: state.equippedAccessory, size: 80 })}
       </div>
       <div class="speech-bubble">
-        <div style="display:flex; align-items:center; gap:12px;">
+        <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
           ${renderSoundWaves(isLeoSpeaking)}
-          <span class="word-phonetic">Suena: /${escapeHTML(ex.target.phonetic)}/</span>
+          <span class="bubble-written-en" lang="en">${escapeHTML(ex.target.en)}</span>
+          <span class="word-phonetic">/${escapeHTML(ex.target.phonetic)}/</span>
         </div>
         ${renderAudioPairButtons(ex.target.en, 'Escuchar')}
       </div>
     </div>
 
-    <div class="options-grid-pictures" role="group" aria-label="Elige el dibujo que dice Leo">
+    <div class="options-grid-pictures" role="group" aria-label="Elige el significado de lo que dice Leo">
       ${optionsHTML}
     </div>
   `;
 }
 
-/* 2) Tres Altavoces: Mira 1 dibujo gigante y elige cuál de los 3 audios lo dice bien */
+/* 2) Tres Altavoces: Mira el dibujo con su palabra escrita y elige cuál de los 3 audios lo dice */
 function renderPickSoundBody(ex, st) {
   const speakersHTML = ex.audioOptions
     .map((opt) => {
@@ -864,6 +867,11 @@ function renderPickSoundBody(ex, st) {
         >
           <span class="speaker-disc" aria-hidden="true">🔊</span>
           <span>Altavoz ${opt.speakerNumber}</span>
+          ${
+            st.status !== 'answering'
+              ? `<span class="option-en-sub" lang="en">${escapeHTML(opt.en)}</span>`
+              : ''
+          }
         </button>
       `;
     })
@@ -875,7 +883,7 @@ function renderPickSoundBody(ex, st) {
         <span>${ex.target.emoji}</span>
         ${renderIllustrationExtras(ex.target)}
       </div>
-      <p class="scene-situation-es">${escapeHTML(ex.target.es)}</p>
+      <p class="scene-situation-es" style="font-size:1.3rem;">${escapeHTML(ex.target.es)}</p>
     </div>
 
     <div class="three-speakers-grid" role="group" aria-label="Tres opciones de sonido">
@@ -960,7 +968,7 @@ function renderMicControlsHTML(st, helperBtnHTML = '') {
   `;
 }
 
-/* 3) Eco Mágico con Leo: Escucha primero a Leo y repite con tu voz */
+/* 3) Eco Mágico con Leo: Escucha primero a Leo, mira la palabra escrita y repite con tu voz */
 function renderEchoSpeakBody(ex, st) {
   return `
     <div class="mascot-prompt-row">
@@ -968,8 +976,9 @@ function renderEchoSpeakBody(ex, st) {
         ${renderLeoSVG({ mood: 'excited', accessory: state.equippedAccessory, size: 80 })}
       </div>
       <div class="speech-bubble">
-        <div>
-          <span class="word-phonetic">Dilo como Leo: /${escapeHTML(ex.target.phonetic)}/</span>
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <span class="bubble-written-en" lang="en">${escapeHTML(ex.target.en)}</span>
+          <span class="word-phonetic">/${escapeHTML(ex.target.phonetic)}/</span>
         </div>
         ${renderAudioPairButtons(ex.target.en, 'Oír a Leo')}
       </div>
@@ -980,6 +989,7 @@ function renderEchoSpeakBody(ex, st) {
         <span>${ex.target.emoji}</span>
         ${renderIllustrationExtras(ex.target)}
       </div>
+      <p class="scene-written-en" lang="en">${escapeHTML(ex.target.en)}</p>
       <p class="scene-situation-es">${escapeHTML(ex.target.es)}</p>
     </div>
 
@@ -987,7 +997,7 @@ function renderEchoSpeakBody(ex, st) {
   `;
 }
 
-/* 4) Habla Tú Solo: Mira el dibujo y dilo en inglés sin oírlo antes (con botón de pista oral) */
+/* 4) Habla Tú Solo: Mira el dibujo con su palabra en español y dilo en inglés */
 function renderPicSpeakBody(ex, st) {
   const hintButtonHTML = `
     <button
@@ -995,8 +1005,9 @@ function renderPicSpeakBody(ex, st) {
       class="btn-3d btn-gold btn-sm"
       data-speak-word="${escapeHTML(ex.target.en)}"
       data-speak-slow="true"
+      data-reveal-hint="true"
     >
-      👂 Susúrrame una pista, Leo
+      👂 Pista de Leo
     </button>
   `;
 
@@ -1006,14 +1017,21 @@ function renderPicSpeakBody(ex, st) {
         <span>${ex.target.emoji}</span>
         ${renderIllustrationExtras(ex.target)}
       </div>
-      <p class="scene-situation-es">${escapeHTML(ex.target.es)}</p>
+      <p class="scene-situation-es" style="font-size:1.32rem;">${escapeHTML(ex.target.es)}</p>
+      ${
+        st.hintRevealed || st.status !== 'answering'
+          ? `<p class="scene-written-en" lang="en">${escapeHTML(ex.target.en)} <span class="word-phonetic">/${escapeHTML(
+              ex.target.phonetic
+            )}/</span></p>`
+          : ''
+      }
     </div>
 
     ${renderMicControlsHTML(st, hintButtonHTML)}
   `;
 }
 
-/* 5) Conversa con Leo: Leo hace una pregunta hablada en inglés y el peque responde hablando */
+/* 5) Conversa con Leo: Leo hace una pregunta hablada y escrita en inglés y el peque responde hablando */
 function renderOralDialogueBody(ex, st) {
   const d = ex.dialogue;
   const modelAnswerBtnHTML = `
@@ -1023,7 +1041,7 @@ function renderOralDialogueBody(ex, st) {
       data-speak-word="${escapeHTML(d.answerEn)}"
       data-speak-slow="true"
     >
-      👂 Oír ejemplo: /${escapeHTML(d.phonetic)}/
+      👂 Oír respuesta: "${escapeHTML(d.answerEn)}" (/${escapeHTML(d.phonetic)}/)
     </button>
   `;
 
@@ -1033,9 +1051,9 @@ function renderOralDialogueBody(ex, st) {
         ${renderLeoSVG({ mood: 'happy', accessory: state.equippedAccessory, size: 82 })}
       </div>
       <div class="speech-bubble">
-        <div style="display:flex; align-items:center; gap:10px;">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
           ${renderSoundWaves(isLeoSpeaking)}
-          <span style="font-weight:800;">Pregunta de Leo</span>
+          <span class="bubble-written-en" lang="en">${escapeHTML(d.leoPromptEn)}</span>
         </div>
         ${renderAudioPairButtons(d.leoPromptEn, 'Oír pregunta')}
       </div>
@@ -1053,7 +1071,7 @@ function renderOralDialogueBody(ex, st) {
   `;
 }
 
-/* 6) Parejas de Sonido y Dibujo: 4 botones de audio puro <-> 4 dibujos (cero palabras escritas) */
+/* 6) Parejas de Sonido y Dibujo: 4 tarjetas con dibujo + palabra escrita <-> 4 sonidos en inglés */
 function renderAudioPairsBody(ex, st) {
   const matchedSet = new Set(st.matchedIds);
 
@@ -1070,11 +1088,11 @@ function renderAudioPairsBody(ex, st) {
       }"
           data-pair-left="${pic.id}"
           ${matched ? 'disabled' : ''}
-          aria-label="Dibujo: ${escapeHTML(pic.es)}"
           aria-pressed="${active}"
         >
           <span class="pair-pic-emoji" aria-hidden="true">${pic.emoji}</span>
           ${renderIllustrationExtras(pic)}
+          <span class="pair-written-label">${escapeHTML(pic.es)}</span>
         </button>
       `;
     })
@@ -1102,7 +1120,9 @@ function renderAudioPairsBody(ex, st) {
           aria-pressed="${active}"
         >
           <span aria-hidden="true">🔊 ${snd.icon}</span>
-          <span>${escapeHTML(snd.label)}</span>
+          <span class="pair-written-label" ${matched ? 'lang="en"' : ''}>${escapeHTML(
+        matched ? snd.en : snd.label
+      )}</span>
         </button>
       `;
     })
@@ -1232,9 +1252,9 @@ function evaluateCurrentStep() {
     '¡Fantástico! Very good!',
   ];
 
-  const subtitleLabel = state.settings.pureOralMode
-    ? `/${escapeHTML(phoneticStr)}/`
-    : `<strong lang="en">${escapeHTML(spokenEn)}</strong> (/${escapeHTML(phoneticStr)}/)`;
+  const subtitleLabel = `<strong lang="en">${escapeHTML(spokenEn)}</strong> (/${escapeHTML(
+    phoneticStr
+  )}/)`;
 
   if (correct) {
     st.status = 'correct';
@@ -1480,7 +1500,7 @@ function openSettingsDialog() {
   populateVoiceSelect();
 
   document.getElementById('learner-name-input').value = state.learnerName;
-  document.getElementById('pure-oral-checkbox').checked = Boolean(state.settings.pureOralMode);
+  document.getElementById('uppercase-checkbox').checked = Boolean(state.settings.uppercase);
   document.getElementById('slow-voice-checkbox').checked = Boolean(state.settings.slowDefault);
   document.getElementById('sound-fx-checkbox').checked = Boolean(state.settings.soundFx);
   document.getElementById('reset-confirm-zone').hidden = true;
@@ -1677,7 +1697,7 @@ function bindEvents() {
     e.preventDefault();
     const nameVal = document.getElementById('learner-name-input').value.trim() || 'Lucas';
     state.learnerName = nameVal;
-    state.settings.pureOralMode = document.getElementById('pure-oral-checkbox').checked;
+    state.settings.uppercase = document.getElementById('uppercase-checkbox').checked;
     state.settings.slowDefault = document.getElementById('slow-voice-checkbox').checked;
     state.settings.soundFx = document.getElementById('sound-fx-checkbox').checked;
     state.settings.voiceURI = document.getElementById('voice-select').value;
@@ -1741,6 +1761,10 @@ function handleMainClick(e) {
   if (speakBtn) {
     const word = speakBtn.dataset.speakWord;
     const slow = speakBtn.dataset.speakSlow === 'true';
+    if (speakBtn.dataset.revealHint === 'true' && activeSession?.stepState) {
+      activeSession.stepState.hintRevealed = true;
+      renderActiveExercise();
+    }
     speakWord(word, slow);
     return;
   }
